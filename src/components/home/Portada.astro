@@ -1,0 +1,178 @@
+---
+// Portada: la foto del soplete, a pantalla completa y con el fuego vivo (src/lib/fuego.ts).
+// Arranca a oscuras, el soplete se prende y el anillo toma el rojo. Sin WebGL, sin JS o con
+// movimiento reducido queda la foto, encuadrada igual (--zoom, --fx y --fy valen para las dos).
+import { portada, acciones, ctaFinal } from '../../content';
+import BotonContacto from '../BotonContacto.astro';
+import Foto from '../Foto.astro';
+---
+
+<section class="portada" aria-labelledby="portada-titulo" data-portada>
+  <div class="portada__fuego">
+    <Foto foto={ctaFinal.foto} proporcion="auto" carga="eager" prioridad anchos={[1000, 1536]} sizes="(max-width: 767px) 330vw, 120vw" class="portada__foto" />
+    <canvas class="portada__lienzo" data-portada-lienzo aria-hidden="true"></canvas>
+  </div>
+  <div class="contenedor portada__texto">
+    <h1 id="portada-titulo" class="portada__titulo">
+      {portada.titulo.map((linea) => <span>{linea} </span>)}
+    </h1>
+    <div class="portada__pie">
+      <p class="portada__bajada">{portada.bajada}</p>
+      <div class="portada__acciones">
+        <BotonContacto origen="web-hero" />
+        <a class="boton boton--secundario" href={acciones.probar.href}>{acciones.probar.texto}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .portada {
+    /* Encuadre: cuánto se agranda la foto y qué punto queda fijo (0 izquierda/arriba, 1 derecha/abajo). */
+    --zoom: 1.2;
+    --fx: 0;
+    --fy: 0.82;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    height: 100svh;
+    min-height: 38rem;
+    background: #0a0302;
+  }
+
+  .portada__fuego {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .portada__fuego :global(.portada__foto) {
+    position: absolute;
+    width: calc(100% * var(--zoom));
+    height: calc(100% * var(--zoom));
+    max-width: none;
+    left: calc((1 - var(--zoom)) * var(--fx) * 100%);
+    top: calc((1 - var(--zoom)) * var(--fy) * 100%);
+    object-position: calc(var(--fx) * 100%) calc(var(--fy) * 100%);
+    border-radius: 0;
+  }
+
+  .portada__lienzo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  .portada__lienzo[data-listo] {
+    opacity: 1;
+  }
+
+  /* El texto se apoya sobre la sombra de la mesa, que se funde con la sección que sigue. */
+  .portada__fuego::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, var(--color-bg), rgb(24 5 4 / 0.72) 22%, transparent 58%),
+      linear-gradient(to bottom, rgb(12 3 2 / 0.6), transparent 18%);
+  }
+
+  .portada__texto {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: clamp(1.25rem, 3.5svh, 2.25rem);
+    height: 100%;
+    padding-block: 90px clamp(1.75rem, 6svh, 3.5rem);
+  }
+
+  .portada__titulo {
+    font-size: clamp(3rem, min(9.4vw, 18svh), 10.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    margin-left: -0.04em;
+    text-shadow: 0 2px 40px rgb(10 3 2 / 0.7);
+  }
+
+  .portada__titulo span {
+    display: block;
+  }
+
+  .portada__pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-5) var(--space-7);
+  }
+
+  .portada__bajada {
+    max-width: 36rem;
+    text-wrap: balance;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    line-height: 1.45;
+  }
+
+  .portada__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .portada__acciones :global(.boton--secundario) {
+    background: rgb(20 5 4 / 0.45);
+  }
+
+  /* Mientras carga el fuego, la foto está a oscuras; si el fuego no llega, se aclara sola. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .portada__fuego :global(.portada__foto) {
+      animation: aclarar 1.4s 1.6s var(--ease-out) backwards;
+    }
+
+    @keyframes aclarar {
+      from {
+        filter: brightness(0.12);
+      }
+    }
+  }
+
+  @media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) {
+    .portada {
+      --zoom: 1.12;
+      --fx: 0.57;
+      --fy: 1;
+    }
+
+    .portada__titulo {
+      font-size: clamp(2.75rem, 13.6vw, 7rem);
+      line-height: 0.96;
+    }
+
+    .portada__fuego::after {
+      background:
+        linear-gradient(to top, var(--color-bg) 6%, rgb(24 5 4 / 0.84) 34%, transparent 62%),
+        linear-gradient(to bottom, rgb(12 3 2 / 0.6), transparent 16%);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .portada__acciones {
+      display: grid;
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  import { prenderFuego } from '../../lib/fuego';
+
+  const seccion = document.querySelector<HTMLElement>('[data-portada]');
+  const lienzo = seccion?.querySelector<HTMLCanvasElement>('[data-portada-lienzo]');
+  const foto = seccion?.querySelector<HTMLImageElement>('img');
+  if (lienzo && foto && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    // Si la foto ya se aclaró sola, el fuego entra prendido: no se vuelve a oscurecer.
+    foto.decode().then(() => prenderFuego(lienzo, foto, { deUna: performance.now() > 2600 || scrollY > 80 }), () => {});
+</script>

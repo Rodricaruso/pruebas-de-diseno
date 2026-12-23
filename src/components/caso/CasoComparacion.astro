@@ -1,0 +1,67 @@
+---
+// Antes y ahora: la pieza que el cliente ya tenía al lado de la que hicimos. Dos fotos iguales
+// de tamaño, siempre lado a lado (también en el celular) para poder compararlas.
+import Marco from './Marco.astro';
+import type { DatosCaso } from '../../lib/casos';
+
+interface Props {
+  comparacion: NonNullable<DatosCaso['comparacion']>;
+}
+
+const { antes, ahora } = Astro.props.comparacion;
+const lados = [
+  { rotulo: 'Antes', ...antes },
+  { rotulo: 'Ahora', ...ahora },
+];
+---
+
+<section class="caso-comparacion grilla" aria-label="Antes y ahora">
+  <div class="caso-comparacion__par">
+    {lados.map((lado) => (
+      <figure>
+        <Marco foto={lado.foto} proporcion="1 / 1" parallax={false} sizes="(min-width: 1181px) 40vw, 50vw" />
+        <figcaption>
+          <span class="caso-rotulo">{lado.rotulo}</span>
+          <span>{lado.texto}</span>
+        </figcaption>
+      </figure>
+    ))}
+  </div>
+</section>
+
+<style>
+  .caso-comparacion {
+    position: relative;
+    z-index: 2;
+    background: var(--fondo);
+    color: var(--texto);
+    padding-bottom: var(--space-9);
+  }
+
+  .caso-comparacion__par {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--caso-gap);
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: 0.875rem;
+    font-size: var(--text-small);
+    line-height: 1.4;
+  }
+
+  @media (min-width: 681px) {
+    figcaption { font-size: var(--text-body); }
+  }
+
+  @media (min-width: 1181px) {
+    .caso-comparacion__par { grid-column: 3 / 19; }
+  }
+</style>

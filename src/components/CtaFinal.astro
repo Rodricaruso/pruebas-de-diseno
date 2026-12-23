@@ -1,0 +1,121 @@
+---
+// Cierre de cada página: una sola foto de fondo (el anillo al rojo vivo; en la home, otra).
+// En compu el texto va a la izquierda, sobre un degradé que sale del bordó de la tarjeta;
+// el anillo queda libre a la derecha. En celular la foto va arriba y se funde con el texto.
+import { ctaFinal, type Foto as TipoFoto } from '../content';
+import Foto from './Foto.astro';
+import BotonContacto from './BotonContacto.astro';
+
+interface Props {
+  foto?: TipoFoto;
+}
+
+const { foto = ctaFinal.foto } = Astro.props;
+---
+
+<section aria-labelledby="cta-titulo">
+  <div>
+    <div class:list={['cta', { 'cta--angosta': foto !== ctaFinal.foto }]}>
+      <div class="cta__fondo">
+        <Foto foto={foto} proporcion="4 / 3" anchos={[640, 1000, 1536]} sizes="(min-width: 1024px) 80vw, 100vw" />
+      </div>
+      <div class="cta__texto">
+        <h2 id="cta-titulo">{ctaFinal.titulo}</h2>
+        <p class="bajada">{ctaFinal.texto}</p>
+        <BotonContacto origen="web-final" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    background: var(--color-surface);
+  }
+
+  /* Celular: la foto arriba, con el anillo al centro, y abajo se funde con la tarjeta. */
+  .cta__fondo {
+    position: relative;
+  }
+
+  .cta__fondo :global(.foto) {
+    border-radius: 0;
+    object-position: 58% 55%;
+  }
+
+  .cta__fondo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 55%, transparent) 22%, transparent 50%);
+  }
+
+  .cta__texto {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+    align-content: center;
+    margin-top: calc(-1 * var(--space-7));
+    padding: 0 var(--gutter) var(--space-8);
+  }
+
+  .cta__texto h2,
+  .cta__texto .bajada {
+    text-shadow: 0 1px 12px rgb(29 6 5 / 0.6);
+  }
+
+  @media (max-width: 767px) {
+    .cta__texto :global(.boton) {
+      justify-self: stretch;
+    }
+  }
+
+  /* Compu y tablet: la foto ocupa la tarjeta desde la derecha y el texto se apoya a la
+     izquierda sobre el bordó, que se va abriendo hacia el anillo. */
+  @media (min-width: 768px) {
+    .cta {
+      min-height: clamp(30rem, 52vw, 88svh);
+      align-items: center;
+    }
+
+    .cta__fondo {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 82%;
+    }
+
+    /* Foto casi cuadrada: más angosta, para que la pieza no quede debajo del texto. */
+    .cta--angosta .cta__fondo {
+      width: 64%;
+    }
+
+    .cta__fondo :global(.foto) {
+      height: 100%;
+      aspect-ratio: auto;
+    }
+
+    .cta__fondo::after {
+      background:
+        linear-gradient(to right, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 80%, transparent) 18%, transparent 48%),
+        linear-gradient(to top, color-mix(in srgb, var(--color-surface) 70%, transparent) 0%, transparent 28%),
+        linear-gradient(to bottom, color-mix(in srgb, var(--color-surface) 50%, transparent) 0%, transparent 22%);
+    }
+
+    .cta__texto {
+      max-width: 34rem;
+      margin: 0 0 0 max(0px, calc(50vw - var(--ancho-max) / 2));
+      padding: var(--space-8) var(--gutter);
+    }
+  }
+
+
+  .cta__texto h2 {
+    font-size: var(--text-h1);
+  }
+</style>

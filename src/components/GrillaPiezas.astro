@@ -1,0 +1,122 @@
+---
+// Grilla de piezas: fotos grandes, y al señalar una se ve su segunda foto. La usan la home y
+// el catálogo. La foto "viaja" a la página de la pieza (view transitions, ver global.css).
+import { enPesos, precioDesde, type Producto } from '../data/productos';
+import Foto from './Foto.astro';
+
+interface Props {
+  piezas: Producto[];
+  editorial?: boolean; // en /catalogo: una grande y una chica por fila, alternando
+}
+const { piezas, editorial = false } = Astro.props;
+---
+
+<ul class:list={['piezas__grilla', { 'piezas__grilla--editorial': editorial }]}>
+  {piezas.map((p) => {
+    const desde = precioDesde(p);
+    return (
+      <li id={p.id}>
+        <a class="joya" href={`/catalogo/${p.id}`}>
+          <span class="joya__fotos" style={`view-transition-name: pieza-${p.id}`}>
+            <Foto foto={p.foto} proporcion="4 / 5" sizes={editorial ? '(min-width: 900px) 55vw, 46vw' : '(min-width: 900px) 30vw, 46vw'} />
+            {p.galeria?.[0] && <Foto foto={{ ...p.galeria[0], alt: '' }} proporcion="4 / 5" sizes={editorial ? '(min-width: 900px) 55vw, 46vw' : '(min-width: 900px) 30vw, 46vw'} class="joya__otra" />}
+          </span>
+          <span class="joya__fila"><span class="joya__nombre">{p.nombre}</span><span class="joya__precio">{desde ? `Desde ${enPesos(desde)}` : 'Consultanos'}</span></span>
+          <span class="joya__metal">{p.metal}</span>
+        </a>
+      </li>
+    );
+  })}
+</ul>
+
+<style>
+  .piezas__grilla {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-4);
+  }
+
+  .joya {
+    display: grid;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .joya__fotos {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+
+  .joya :global(.joya__otra) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 380ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .joya:hover :global(.joya__otra) {
+      opacity: 1;
+    }
+  }
+
+  .joya:focus-visible :global(.joya__otra) {
+    opacity: 1;
+  }
+
+  .joya__fila {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+    padding-top: var(--space-3);
+  }
+
+  .joya__nombre {
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+  }
+
+  .joya__precio {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .joya__metal {
+    font-size: var(--text-small);
+    color: var(--texto-suave);
+  }
+
+  @media (min-width: 900px) {
+    .piezas__grilla {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-8) var(--space-5);
+    }
+  }
+
+  @media (min-width: 900px) {
+    .piezas__grilla--editorial {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      row-gap: clamp(3rem, 5vw, 5rem);
+    }
+
+    .piezas__grilla--editorial li {
+      grid-column: span 5;
+    }
+
+    .piezas__grilla--editorial li:nth-child(4n + 1),
+    .piezas__grilla--editorial li:nth-child(4n) {
+      grid-column: span 7;
+    }
+
+    .piezas__grilla--editorial :global(.foto) {
+      width: 100%;
+      height: clamp(28rem, 48vw, 42rem);
+      aspect-ratio: auto !important;
+    }
+  }
+</style>

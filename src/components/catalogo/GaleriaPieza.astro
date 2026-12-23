@@ -1,0 +1,214 @@
+---
+// Fotos de una pieza. En la compu: miniaturas a la izquierda y las fotos una debajo de otra.
+// En el celular: pasan de costado, con un contador. Al elegir un metal en la orden, la galería
+// va a la primera foto de ese metal (evento "metal-cambia").
+import Foto from '../Foto.astro';
+import type { Producto } from '../../data/productos';
+
+interface Props {
+  pieza: Producto;
+}
+
+const { pieza } = Astro.props;
+const fotos = [pieza.foto, ...(pieza.galeria ?? [])];
+const total = fotos.length;
+---
+
+<div class="galeria" data-galeria>
+  {total > 1 && (
+    <ol class="galeria__miniaturas" aria-label="Fotos" style={`--cantidad: ${total}`}>
+      {fotos.map((f, i) => (
+        <li>
+          <button type="button" data-ir={i} aria-label={`Ver foto ${i + 1}: ${f.etiqueta}`} aria-current={i === 0 ? 'true' : undefined}>
+            <Foto foto={f} proporcion="4 / 5" sizes="64px" anchos={[128]} />
+          </button>
+        </li>
+      ))}
+    </ol>
+  )}
+
+  <div class="galeria__fotos" data-galeria-fotos tabindex="0" aria-label={`Fotos de ${pieza.nombre}`}>
+    {fotos.map((f, i) => (
+      <figure class="galeria__foto" data-foto={i} data-metal={f.metal} style={i === 0 ? `view-transition-name: pieza-${pieza.id}` : undefined}>
+        <Foto foto={f} proporcion="4 / 5" carga={i === 0 ? 'eager' : 'lazy'} prioridad={i === 0} sizes="(min-width: 900px) 45vw, 100vw" />
+      </figure>
+    ))}
+  </div>
+
+  {total > 1 && (
+    <p class="galeria__contador" aria-hidden="true"><span data-contador>1</span>/{total}</p>
+  )}
+</div>
+
+<style>
+  .galeria {
+    --curva: cubic-bezier(0.43, 0.195, 0.02, 1);
+    position: relative;
+  }
+
+  .galeria__miniaturas {
+    display: none;
+  }
+
+  /* Celular: carrusel de costado. */
+  .galeria__fotos {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    gap: var(--space-2);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: var(--radius);
+  }
+
+  .galeria__fotos::-webkit-scrollbar {
+    display: none;
+  }
+
+  .galeria__foto {
+    margin: 0;
+    scroll-snap-align: start;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+  }
+
+  .galeria__foto :global(.foto) {
+    border-radius: 0;
+  }
+
+  .galeria__contador {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    padding: var(--space-1) var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--color-text);
+    background: rgb(29 6 5 / 0.7);
+    border-radius: var(--radius);
+  }
+
+  /* Compu: miniaturas fijas a la izquierda, fotos una debajo de otra. */
+  @media (min-width: 900px) {
+    .galeria {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .galeria__miniaturas {
+      position: sticky;
+      top: calc(var(--alto-navbar) + var(--space-4));
+      display: grid;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .galeria__miniaturas button {
+      display: block;
+      /* Con muchas fotos o en pantallas bajas se achican, para que entren todas (son 4:5). */
+      width: min(64px, ((100vh - var(--alto-navbar) - 2 * var(--space-4)) / var(--cantidad) - var(--space-2) - 2px) * 0.8);
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-interno);
+      background: none;
+      cursor: pointer;
+      opacity: 0.45;
+      transition: opacity 0.4s var(--curva), border-color 0.4s var(--curva);
+    }
+
+    .galeria__miniaturas button:hover,
+    .galeria__miniaturas button[aria-current='true'] {
+      opacity: 1;
+    }
+
+    .galeria__miniaturas button[aria-current='true'] {
+      border-color: var(--color-text);
+    }
+
+    .galeria__miniaturas button:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    .galeria__miniaturas :global(.foto) {
+      border-radius: var(--radius-interno);
+    }
+
+    .galeria__fotos {
+      grid-column: 2;
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+
+    .galeria__foto {
+      scroll-margin-top: calc(var(--alto-navbar) + var(--space-4));
+    }
+
+    .galeria__contador {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const escritorio = window.matchMedia('(min-width: 900px)');
+
+  document.querySelectorAll<HTMLElement>('[data-galeria]').forEach((galeria) => {
+    const tira = galeria.querySelector<HTMLElement>('[data-galeria-fotos]')!;
+    const fotos = Array.from(galeria.querySelectorAll<HTMLElement>('[data-foto]'));
+    const botones = Array.from(galeria.querySelectorAll<HTMLButtonElement>('[data-ir]'));
+    const contador = galeria.querySelector<HTMLElement>('[data-contador]');
+
+    const ir = (i: number, suave = !quieto.matches) => {
+      const foto = fotos[i];
+      if (!foto) return;
+      const behavior: ScrollBehavior = suave ? 'smooth' : 'auto';
+      if (escritorio.matches) foto.scrollIntoView({ behavior, block: 'start' });
+      else tira.scrollTo({ left: foto.offsetLeft - tira.offsetLeft, behavior });
+    };
+
+    const marcar = (i: number) => {
+      botones.forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+      if (contador) contador.textContent = String(i + 1);
+    };
+
+    botones.forEach((b) => b.addEventListener('click', () => ir(Number(b.dataset.ir))));
+
+    // La foto que más se ve marca la miniatura y el contador.
+    const visibles = new Map<number, number>();
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        entradas.forEach((e) => visibles.set(Number((e.target as HTMLElement).dataset.foto), e.intersectionRatio));
+        const [masVista] = [...visibles].sort((a, b) => b[1] - a[1]);
+        if (masVista && masVista[1] > 0) marcar(masVista[0]);
+      },
+      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    fotos.forEach((f) => observador.observe(f));
+
+    // Elegir un metal lleva a su primera foto. Al cargar con ?metal= en el celular, sin animación;
+    // en la compu, al cargar no se mueve la página.
+    document.addEventListener('metal-cambia', (e) => {
+      const { foto, desdeUsuario } = (e as CustomEvent<{ foto: string; desdeUsuario: boolean }>).detail;
+      const i = fotos.findIndex((f) => f.dataset.metal === foto);
+      if (i < 0) return;
+      if (desdeUsuario) ir(i);
+      else if (!escritorio.matches) ir(i, false);
+    });
+
+    // Por si la orden leyó ?metal= antes de que la galería escuchara.
+    const pedido = new URLSearchParams(location.search).get('metal')?.toLowerCase();
+    const radio = pedido ? document.querySelector<HTMLInputElement>(`input[name="metal"][data-slug="${CSS.escape(pedido)}"]`) : null;
+    const inicial = radio ? fotos.findIndex((f) => f.dataset.metal === radio.dataset.foto) : -1;
+    if (inicial > 0 && !escritorio.matches) requestAnimationFrame(() => ir(inicial, false));
+  });
+</script>

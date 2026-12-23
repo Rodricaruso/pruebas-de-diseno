@@ -1,0 +1,190 @@
+---
+// Página de una colección: la lámina con sus piezas, las texturas que llevan, los usos (si la
+// pieza tiene varios) y lo que hay de la colección en el laboratorio.
+import Base from '../../layouts/Base.astro';
+import Navbar from '../../components/Navbar.astro';
+import Foto from '../../components/Foto.astro';
+import LaminaColeccion from '../../components/catalogo/LaminaColeccion.astro';
+import Colecciones from '../../components/catalogo/Colecciones.astro';
+import Texturas from '../../components/catalogo/Texturas.astro';
+import Laboratorio from '../../components/catalogo/Laboratorio.astro';
+import CtaFinal from '../../components/CtaFinal.astro';
+import Footer from '../../components/Footer.astro';
+import { catalogo } from '../../content';
+import { colecciones, piezasDe, laboratorioDe, nombreColeccion, type Coleccion, type TexturaId } from '../../data/productos';
+import { hayFoto, imagenParaCompartir } from '../../lib/imagenes';
+
+export function getStaticPaths() {
+  return colecciones.map((coleccion) => ({ params: { slug: coleccion.slug }, props: { coleccion } }));
+}
+
+interface Props {
+  coleccion: Coleccion;
+}
+
+const { coleccion } = Astro.props;
+const ruta = `/colecciones/${coleccion.slug}`;
+const piezas = piezasDe(coleccion.slug);
+const ids = [...new Set(piezas.flatMap((p) => p.texturas ?? []))] as TexturaId[];
+const conUsos = piezas.filter((p) => p.usos?.every((u) => hayFoto(u.foto.archivo)));
+const lab = laboratorioDe(coleccion.slug);
+const nombre = nombreColeccion(coleccion);
+
+const sinPendiente = (texto: string) => !texto.includes('[');
+const description = [
+  sinPendiente(coleccion.descripcion) ? coleccion.descripcion : '',
+  `${piezas.map((p) => p.nombre).join(', ')}. ${catalogo.pieza.encargo}`,
+].filter(Boolean).join(' ');
+
+const imagen = piezas[0] && (await imagenParaCompartir(piezas[0].foto.archivo, Astro.site));
+
+const pagina = {
+  '@type': 'CollectionPage',
+  '@id': `${new URL(ruta, Astro.site).href}#coleccion`,
+  name: nombre,
+  ...(sinPendiente(coleccion.descripcion) ? { description: coleccion.descripcion } : {}),
+  url: new URL(ruta, Astro.site).href,
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: piezas.map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: p.nombre,
+      url: new URL(`/catalogo/${p.id}`, Astro.site).href,
+    })),
+  },
+};
+---
+
+<Base
+  title={`${nombre}: ${piezas.map((p) => p.nombre).join(', ')} | Vulcan`}
+  description={description}
+  migas={[{ nombre: 'Inicio', ruta: '/' }, { nombre: catalogo.titulo, ruta: '/catalogo' }, { nombre, ruta }]}
+  esquema={[pagina]}
+  imagen={imagen}
+>
+  <Navbar />
+  <main id="contenido" tabindex="-1">
+    <div class="contenedor coleccion">
+      <a class="coleccion__volver" href={`/catalogo`}><span aria-hidden="true">←</span> {catalogo.pieza.volver}</a>
+
+      <LaminaColeccion coleccion={coleccion} />
+
+      {conUsos.map((p) => (
+        <section class="usos" aria-labelledby={`usos-${p.id}`}>
+          <h2 id={`usos-${p.id}`}>{catalogo.coleccion.usos}</h2>
+          <ul class="usos__grilla">
+            {p.usos!.map((u, i) => (
+              <li>
+                <a href={`/catalogo/${p.id}`} class="usos__enlace">
+                  <div class="usos__foto"><Foto foto={u.foto} proporcion="4 / 5" sizes="(min-width: 900px) 30vw, 80vw" /></div>
+                  <p class="usos__numero" aria-hidden="true">{['I', 'II', 'III', 'IV'][i]}</p>
+                  <h3>{u.nombre}</h3>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {coleccion.conTexturas && ids.length > 0 && <Texturas ids={ids} />}
+    </div>
+    <Laboratorio piezas={lab} />
+    <Colecciones titulo={catalogo.coleccion.otras} excluir={coleccion.slug} />
+  </main>
+  <CtaFinal />
+  <Footer />
+</Base>
+
+<style>
+  .coleccion {
+    display: grid;
+    gap: var(--seccion);
+    padding-block: var(--space-6) var(--seccion);
+  }
+
+  .coleccion__volver {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tactil);
+    margin-bottom: calc(var(--space-6) - var(--seccion));
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .coleccion__volver:hover {
+    color: var(--color-accent);
+  }
+
+  .usos {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .usos h2 {
+    font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  }
+
+  .usos__grilla {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(13rem, 70%);
+    gap: var(--space-4);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .usos__grilla li {
+    scroll-snap-align: start;
+  }
+
+  .usos__enlace {
+    display: grid;
+    gap: var(--space-1);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .usos__foto {
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    margin-bottom: var(--space-2);
+    transition: border-color var(--dur-3) var(--ease-out);
+  }
+
+  .usos__enlace:hover .usos__foto {
+    border-color: var(--color-accent);
+  }
+
+  .usos__foto :global(.foto) {
+    border-radius: 0;
+  }
+
+  .usos__numero {
+    font-family: var(--font-display);
+    color: var(--acento);
+    font-size: 1.25rem;
+  }
+
+  .usos h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .usos__grilla {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      overflow: visible;
+    }
+  }
+</style>

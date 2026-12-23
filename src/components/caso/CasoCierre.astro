@@ -1,0 +1,40 @@
+---
+// El cierre del caso: una frase centrada que aparece línea por línea.
+interface Props {
+  texto: string;
+}
+
+const { texto } = Astro.props;
+---
+
+<section class="caso-cierre grilla">
+  <p class="hide" data-reveal="lineas">{texto}</p>
+</section>
+
+<style>
+  .caso-cierre {
+    position: relative;
+    z-index: 2;
+    background: var(--fondo);
+    color: var(--texto);
+    padding-block: var(--space-8) var(--space-9);
+  }
+
+  .caso-cierre p {
+    grid-column: 1 / -1;
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 681px) {
+    .caso-cierre p { grid-column: 2 / 12; }
+  }
+
+  @media (min-width: 1181px) {
+    .caso-cierre p { grid-column: 6 / 16; }
+  }
+</style>

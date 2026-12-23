@@ -1,0 +1,320 @@
+---
+// Acto 4: prueba, después de la pieza terminada. Fondo cera. Casos reales, cada uno con su página.
+// Escritorio: la sección queda fija y las tarjetas, apiladas en el centro, se abren
+// con el scroll hasta quedar una al lado de la otra. Celular: carrusel de costado.
+import { obra } from '../../content';
+import Foto from '../Foto.astro';
+import { getCasos } from '../../lib/casos';
+
+const numerales = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const casos = (await getCasos()).map((c) => ({ slug: c.id, ...c.data }));
+---
+
+<section id="trabajos" class="obra tema-claro" aria-labelledby="obra-titulo" data-obra style={`--n: ${casos.length}`}>
+  <div class="obra__pista">
+    <div class="obra__escenario">
+      <header class="contenedor obra__cabecera">
+        <h2 id="obra-titulo">{obra.titulo}</h2>
+        <p class="bajada">{obra.bajada}</p>
+      </header>
+
+      <ol class="contenedor obra__casos">
+        {casos.map((caso, i) => (
+          <li class="obra__caso" data-obra-caso>
+            <a class="obra__enlace" href={`/casos/${caso.slug}`}>
+              <div class:list={['obra__foto', { 'con-fondo': caso.portadaFondo }]} style={caso.foco && `--encuadre: ${caso.foco}`}>
+                <Foto foto={caso.portada} proporcion="4 / 5" sizes="(min-width: 1024px) 22rem, 90vw" />
+              </div>
+              <div class="obra__texto" data-obra-texto>
+                <p class="obra__rotulo">
+                  <span aria-hidden="true">{numerales[i]}</span> · {caso.estado}
+                </p>
+                <h3 class="obra__nombre">{caso.titulo}</h3>
+                <p class="obra__resumen">{caso.resumen}</p>
+                <span class="obra__ver">{obra.enlace} <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .obra {
+    background: var(--fondo);
+    color: var(--texto);
+    padding-block: var(--seccion);
+    /* El ancho de cada tarjeta sale del alto (tienen que entrar con su texto) y del ancho
+       (tienen que entrar todas en una fila). */
+    --separacion: clamp(1.5rem, 3vw, 3.5rem);
+    --ancho: min(22rem, calc((100svh - 25rem) * 0.8), calc((min(100vw, var(--ancho-max)) - 2 * var(--gutter) - (var(--n) - 1) * var(--separacion)) / var(--n)));
+  }
+
+  .obra__cabecera {
+    display: grid;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+
+  .obra__casos {
+    list-style: none;
+    margin-block: 0;
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .obra__enlace {
+    display: grid;
+    gap: var(--space-4);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .obra__foto :global(.foto) {
+    object-position: var(--encuadre, 50% 50%);
+    box-shadow: 0 2px 4px rgb(29 6 5 / 0.12), 0 22px 44px -20px rgb(29 6 5 / 0.4);
+    transition: box-shadow var(--dur-3) var(--ease-out);
+  }
+
+  /* Render sobre transparente: la pieza entera sobre la luz tibia del taller. */
+  .con-fondo {
+    border-radius: var(--radius);
+    background:
+      radial-gradient(ellipse 70% 60% at 50% 46%, color-mix(in srgb, var(--bronce) 34%, var(--escoria)) 0%, var(--fragua) 62%, var(--forja) 100%);
+  }
+
+  .con-fondo :global(img.foto) {
+    object-fit: contain;
+    padding: 12%;
+    filter: drop-shadow(0 20px 26px rgb(0 0 0 / 0.45));
+  }
+
+  .obra__enlace:hover .obra__foto :global(.foto) {
+    box-shadow: 0 2px 4px rgb(29 6 5 / 0.12), 0 30px 54px -18px rgb(29 6 5 / 0.5);
+  }
+
+  .obra__texto {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+
+  .obra__rotulo {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--texto-suave);
+  }
+
+  .obra__nombre {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+
+  .obra__resumen {
+    font-size: var(--text-small);
+    color: var(--texto-suave);
+    max-width: 34ch;
+  }
+
+  .obra__ver {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tactil);
+    font-weight: 500;
+    color: var(--color-accent-on-light);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .obra__ver span {
+    transition: translate var(--dur-3) var(--ease-out);
+  }
+
+  .obra__enlace:hover .obra__ver span {
+    translate: 4px 0;
+  }
+
+  /* Celular y tablet: carrusel de costado, con el borde de la siguiente a la vista. */
+  @media (max-width: 1023px) {
+    .obra__casos {
+      display: flex;
+      gap: var(--space-4);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+
+    .obra__casos::-webkit-scrollbar {
+      display: none;
+    }
+
+    .obra__caso {
+      flex: 0 0 min(78%, 20rem);
+      scroll-snap-align: start;
+    }
+
+    .obra__foto :global(.foto) {
+      aspect-ratio: 1 / 1;
+    }
+
+    .obra__nombre {
+      font-size: 1.25rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .obra__casos {
+      grid-template-columns: repeat(var(--n), var(--ancho));
+      justify-content: center;
+      column-gap: var(--separacion);
+    }
+
+    .obra__cabecera {
+      justify-items: center;
+      text-align: center;
+    }
+
+    /* Con movimiento: la sección queda fija mientras se recorre la pista. */
+    .obra.abre {
+      padding-block: 0;
+    }
+
+    .obra.abre .obra__pista {
+      height: 220svh;
+    }
+
+    .obra.abre .obra__escenario {
+      position: sticky;
+      top: 0;
+      min-height: 100svh;
+      display: grid;
+      align-content: center;
+      padding-top: 72px;
+      overflow: clip;
+    }
+
+    .obra.abre .obra__caso {
+      will-change: transform, opacity;
+    }
+  }
+</style>
+
+<script>
+  const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const suave = (t: number) => t * t * (3 - 2 * t);
+
+  const seccion = document.querySelector<HTMLElement>('[data-obra]');
+  if (seccion) {
+    const pista = seccion.querySelector<HTMLElement>('.obra__pista')!;
+    const tarjetas = Array.from(seccion.querySelectorAll<HTMLElement>('[data-obra-caso]'));
+    const textos = tarjetas.map((t) => t.querySelector<HTMLElement>('[data-obra-texto]')!);
+    const escritorio = matchMedia('(min-width: 1024px)');
+    const reducido = matchMedia('(prefers-reduced-motion: reduce)');
+    // Orden de llegada: primero las del centro, después las de los costados.
+    const medio = (tarjetas.length - 1) / 2;
+    const turno = tarjetas.map((_, i) => i).sort((a, b) => Math.abs(a - medio) - Math.abs(b - medio) || a - b);
+    let pendiente = false;
+    let suavizado = NaN;
+    // Distancia de cada tarjeta al centro de la fila, sin transformar.
+    let distancias: number[] = [];
+
+    const activo = () => escritorio.matches && !reducido.matches;
+
+    const medir = () => {
+      const centro = innerWidth / 2;
+      distancias = tarjetas.map((t) => centro - (t.offsetLeft + t.offsetWidth / 2));
+    };
+
+    const limpiar = () => {
+      tarjetas.forEach((t, i) => {
+        t.style.transform = '';
+        t.style.opacity = '';
+        textos[i].style.opacity = '';
+      });
+    };
+
+    const pintar = () => {
+      pendiente = false;
+      if (!activo()) return;
+      const r = pista.getBoundingClientRect();
+      const meta = clamp(-r.top / Math.max(1, r.height - innerHeight));
+      if (Number.isNaN(suavizado) || Math.abs(meta - suavizado) > 0.5) suavizado = meta;
+      else suavizado += (meta - suavizado) * 0.1;
+      const seguir = Math.abs(meta - suavizado) > 0.0004;
+      if (!seguir) suavizado = meta;
+      const p = suavizado;
+      const h = innerHeight;
+
+      // Tres tramos que no se pisan: suben al mazo (0–0.4), el mazo se abre (0.45–0.85)
+      // y recién con las tarjetas separadas aparece el texto. Todas se abren con el mismo
+      // avance: cada una va del centro a su lugar en línea recta y ninguna se cruza con otra.
+      const abre = suave(clamp((p - 0.45) / 0.4));
+      const texto = clamp((abre - 0.75) / 0.25);
+
+      tarjetas.forEach((t, i) => {
+        const k = turno.indexOf(i);
+        const sube = suave(clamp((p - k * 0.06) / 0.22));
+        const x = distancias[i] * (1 - abre);
+        const y = (1 - sube) * h * 0.45;
+        const giro = (1 - abre) * (i - medio) * 4;
+        t.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${giro.toFixed(2)}deg)`;
+        t.style.opacity = sube.toFixed(3);
+        t.style.zIndex = String(tarjetas.length - k);
+        textos[i].style.opacity = texto.toFixed(3);
+      });
+
+      if (seguir) pedir();
+    };
+
+    const pedir = () => {
+      if (pendiente) return;
+      pendiente = true;
+      requestAnimationFrame(pintar);
+    };
+
+    const preparar = () => {
+      seccion.classList.toggle('abre', activo());
+      if (!activo()) limpiar();
+      // La pista cambia el alto de la página: el motor de scroll vuelve a medir.
+      dispatchEvent(new Event('resize'));
+      medir();
+      pedir();
+    };
+
+    // Con la sección fija, el ancla #trabajos caería con las tarjetas todavía apiladas e
+    // invisibles: los enlaces llevan al punto del recorrido donde la tira ya está abierta.
+    const irAbierta = (suave: boolean) => {
+      const r = pista.getBoundingClientRect();
+      const y = scrollY + r.top + (r.height - innerHeight) * 0.92;
+      scrollTo({ top: y, behavior: suave && !reducido.matches ? 'smooth' : 'auto' });
+    };
+    document.addEventListener('click', (e) => {
+      const enlace = (e.target as Element).closest<HTMLAnchorElement>('a[href="#trabajos"], a[href="/#trabajos"]');
+      if (!enlace || !activo()) return;
+      e.preventDefault();
+      history.pushState(null, '', '#trabajos');
+      irAbierta(true);
+    });
+    if (location.hash === '#trabajos' && activo()) addEventListener('load', () => irAbierta(false));
+
+    preparar();
+    addEventListener('scroll', pedir, { passive: true });
+    addEventListener('resize', () => {
+      medir();
+      pedir();
+    });
+    escritorio.addEventListener('change', preparar);
+    reducido.addEventListener('change', preparar);
+    addEventListener('load', () => {
+      medir();
+      pedir();
+    });
+  }
+</script>

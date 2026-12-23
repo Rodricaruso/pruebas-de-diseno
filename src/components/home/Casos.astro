@@ -1,0 +1,56 @@
+---
+// Los encargos reales. En escritorio, cinco fotos a lo alto: la que se señala se abre y cuenta
+// qué fue. En celular, tarjetas que se deslizan con el dedo.
+import { obra } from '../../content';
+import { getCasos } from '../../lib/casos';
+import Foto from '../Foto.astro';
+import '../../styles/paneles.css';
+const casos = await getCasos();
+---
+
+<section id="trabajos" class="casos tema-claro" aria-labelledby="casos-titulo">
+  <header class="contenedor casos__cabecera">
+    <h2 id="casos-titulo">{obra.titulo}</h2>
+    <p class="bajada">{obra.bajada}</p>
+  </header>
+  <ul class="paneles" data-paneles>
+    {casos.map(({ id, data }, i) => (
+      <li class:list={['panel', { abierto: i === 0 }]}>
+        <a class="panel__cara" href={`/casos/${id}`}>
+          <Foto foto={data.portada} proporcion="auto" sizes="(min-width: 900px) 48vw, 80vw" anchos={[600, 900, 1400]} class="panel__foto" />
+          <span class="panel__lomo" aria-hidden="true">{data.titulo}</span>
+          <span class="panel__texto">
+            <span class="panel__titulo">{data.titulo}</span>
+            <span class="panel__detalle"><span><span class="panel__resumen">{data.resumen}</span><span class="panel__ver">{obra.enlace}</span></span></span>
+          </span>
+        </a>
+        <style set:html={`.casos .panel:nth-child(${i + 1}) .panel__foto{object-position:${data.foco ?? '50% 50%'}}`} />
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .casos {
+    background: var(--fondo);
+    color: var(--texto);
+    padding-block: var(--seccion) 0;
+  }
+
+  .casos__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-7);
+    padding-bottom: var(--space-7);
+  }
+
+  .casos h2 {
+    font-size: var(--text-h1);
+  }
+</style>
+
+<script>
+  import '../../lib/paneles';
+</script>

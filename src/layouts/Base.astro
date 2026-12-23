@@ -1,0 +1,201 @@
+---
+import '../styles/global.css';
+import { sitio, preguntas, paginasServicio } from '../content';
+import { idNegocio, idServicio, idWeb } from '../lib/schema';
+import type { ImagenCompartir } from '../lib/imagenes';
+// La fuente de los títulos se ve apenas abre la página: se precarga (ya trae font-display: swap).
+import marcellus from '@fontsource/marcellus/files/marcellus-latin-400-normal.woff2?url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  conDatosEstructurados?: boolean; // la home: suma el schema WebSite
+  conPreguntas?: boolean; // schema FAQPage: solo en la página que muestra las preguntas
+  migas?: { nombre: string; ruta: string }[]; // schema BreadcrumbList, desde el inicio hasta esta página
+  sinIndexar?: boolean; // páginas que todavía no deben salir en buscadores
+  esquema?: Record<string, unknown>[]; // nodos propios de la página (caso, pieza…), se suman al @graph
+  imagen?: ImagenCompartir; // imagen propia para compartir; si no, /compartir.jpg
+}
+
+const { title = sitio.title, description = sitio.description, conDatosEstructurados = false, conPreguntas = false, migas, sinIndexar = false, esquema = [], imagen } = Astro.props;
+// Sin barra final, igual que los enlaces internos y que Vercel (vercel.json).
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site);
+const imagenCompartir = new URL('/compartir.jpg', Astro.site);
+
+const redes = [sitio.instagram, sitio.mapa, ...sitio.redes].filter(Boolean);
+
+const negocio = {
+  '@type': 'JewelryStore',
+  '@id': idNegocio(Astro.site),
+  name: sitio.nombre,
+  url: Astro.site?.href,
+  logo: new URL('/logo.png', Astro.site).href,
+  telephone: sitio.telefonoVisible,
+  image: imagenCompartir.href,
+  description: sitio.description,
+  priceRange: '$$',
+  currenciesAccepted: 'ARS',
+  ...(sitio.formasDePago ? { paymentAccepted: sitio.formasDePago } : {}),
+  knowsAbout: ['Anillos sello', 'Joyería a medida', 'Escaneo 3D', 'Modelado 3D', 'Impresión 3D de joyería', 'Fundición a la cera perdida'],
+  // Los servicios para joyeros y marcas: cada uno apunta al Service de su página.
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: 'Servicios para joyeros y marcas',
+    itemListElement: paginasServicio.map((s) => ({
+      '@type': 'Offer',
+      itemOffered: { '@type': 'Service', '@id': idServicio(s.slug, Astro.site), name: s.nombre, url: new URL(`/servicios/${s.slug}`, Astro.site).href },
+    })),
+  },
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: `${sitio.barrio}, Ciudad Autónoma de Buenos Aires`,
+    addressRegion: 'CABA',
+    addressCountry: 'AR',
+  },
+  areaServed: 'AR',
+  ...(sitio.mapa ? { hasMap: sitio.mapa } : {}),
+  ...(redes.length ? { sameAs: redes } : {}),
+  ...(sitio.horario.length
+    ? {
+        openingHoursSpecification: sitio.horario.map((h) => ({
+          '@type': 'OpeningHoursSpecification',
+          dayOfWeek: h.dias,
+          opens: h.abre,
+          closes: h.cierra,
+        })),
+      }
+    : {}),
+};
+
+const web = {
+  '@type': 'WebSite',
+  '@id': idWeb(Astro.site),
+  name: sitio.nombre,
+  url: Astro.site?.href,
+  inLanguage: 'es-AR',
+  publisher: { '@id': idNegocio(Astro.site) },
+};
+
+// Solo preguntas con respuesta real: las que tienen [pendientes] no se publican en el schema.
+const faq = {
+  '@type': 'FAQPage',
+  mainEntity: preguntas.items
+    .filter((p) => !p.respuesta.join(' ').includes('['))
+    .map((p) => ({
+      '@type': 'Question',
+      name: p.pregunta,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: [...p.respuesta, ...(p.formula ?? [])].join(' '),
+      },
+    })),
+};
+
+const breadcrumb = migas && {
+  '@type': 'BreadcrumbList',
+  itemListElement: migas.map((m, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: m.nombre,
+    item: new URL(m.ruta, Astro.site).href,
+  })),
+};
+
+// Un solo JSON-LD por página. El negocio va siempre: es a quien apuntan los demás nodos.
+const grafo = {
+  '@context': 'https://schema.org',
+  '@graph': [negocio, ...(conDatosEstructurados ? [web] : []), ...(conPreguntas ? [faq] : []), ...(breadcrumb ? [breadcrumb] : []), ...esquema],
+};
+---
+
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    {sitio.googleTagManager && (
+      <Fragment>
+        <!-- Tag Manager diferido: la cola (dataLayer) existe de entrada, así no se pierde ningún
+             evento, pero el script (169 KB) se pide recién cuando termina de cargar la página o al
+             primer toque, scroll o tecla, lo que pase antes (tope: 4 s). Así no compite con la
+             foto principal en celular. -->
+        <script is:inline define:vars={{ gtm: sitio.googleTagManager }}>
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () {
+            dataLayer.push(arguments);
+          };
+          gtag('js', new Date());
+          (function () {
+            var eventos = ['scroll', 'pointerdown', 'keydown', 'touchstart'];
+            var cargado = false;
+            function cargar() {
+              if (cargado) return;
+              cargado = true;
+              if (/\.vercel\.app$/.test(location.hostname)) return; // copia de prueba: no suma visitas
+              eventos.forEach(function (e) {
+                removeEventListener(e, cargar);
+              });
+              var s = document.createElement('script');
+              s.async = true;
+              s.src = 'https://www.googletagmanager.com/gtm.js?id=' + gtm;
+              document.head.appendChild(s);
+            }
+            if (document.readyState === 'complete') setTimeout(cargar, 0);
+            else addEventListener('load', function () { setTimeout(cargar, 0); }, { once: true });
+            eventos.forEach(function (e) {
+              addEventListener(e, cargar, { once: true, passive: true });
+            });
+            setTimeout(cargar, 4000);
+          })();
+        </script>
+      </Fragment>
+    )}
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {sinIndexar ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="preload" href={marcellus} as="font" type="font/woff2" crossorigin />
+    {sitio.googleVerificacion && <meta name="google-site-verification" content={sitio.googleVerificacion} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#1d0605" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:site_name" content={sitio.nombre} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imagen?.url ?? imagenCompartir} />
+    <meta property="og:image:width" content={String(imagen?.ancho ?? 1200)} />
+    <meta property="og:image:height" content={String(imagen?.alto ?? 630)} />
+    {!imagen && <meta property="og:image:alt" content="Anillo sello de plata con un rosetón grabado, mitad terminado y mitad modelo 3D" />}
+    <meta name="twitter:card" content="summary_large_image" />
+    {!sinIndexar && <script is:inline type="application/ld+json" set:html={JSON.stringify(grafo)} />}
+    {sitio.googleAnalytics && (
+      <Fragment>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${sitio.googleAnalytics}`}></script>
+        <script is:inline define:vars={{ id: sitio.googleAnalytics }}>
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () {
+            dataLayer.push(arguments);
+          };
+          gtag('js', new Date());
+          gtag('config', id);
+        </script>
+      </Fragment>
+    )}
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<script>
+  // Evento de analytics por cada CTA, con el mismo código que va en el mensaje.
+  document.addEventListener('click', (e) => {
+    const cta = (e.target as Element).closest<HTMLElement>('[data-ref]');
+    if (!cta) return;
+    const w = window as unknown as { gtag?: (...args: unknown[]) => void; dataLayer?: unknown[] };
+    w.gtag?.('event', 'contacto_whatsapp', { ref: cta.dataset.ref });
+    w.dataLayer?.push({ event: 'contacto_whatsapp', ref: cta.dataset.ref });
+  });
+</script>

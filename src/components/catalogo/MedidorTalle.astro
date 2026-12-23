@@ -1,0 +1,127 @@
+---
+// Medidor de talle en pantalla. Primero se calibra con una tarjeta (mide 53,98 mm de alto en
+// todo el mundo, norma ISO 7810) y después se ajusta un círculo al hueco de un anillo.
+import { catalogo } from '../../content';
+const t = catalogo.talles.medidor;
+---
+
+<div class="medidor" data-medidor hidden>
+  <h3>{t.titulo}</h3>
+  <div data-paso="1">
+    <p>{t.paso1}</p>
+    <div class="medidor__tarjeta" aria-hidden="true" data-tarjeta></div>
+    <label class="medidor__control"><span>{t.control1}</span><input type="range" min="3" max="8" step="0.01" data-escala /></label>
+    <button class="boton boton--principal" type="button" data-seguir>{t.seguir}</button>
+  </div>
+  <div data-paso="2" hidden>
+    <p>{t.paso2}</p>
+    <div class="medidor__hueco"><div class="medidor__circulo" aria-hidden="true" data-circulo></div></div>
+    <label class="medidor__control"><span>{t.control2}</span><input type="range" min="14" max="23" step="0.1" value="17.5" data-diametro /></label>
+    <p class="medidor__resultado" aria-live="polite">{t.resultado}: <strong data-resultado></strong></p>
+    <p class="medidor__aviso">{t.aviso}</p>
+    <button class="boton boton--secundario" type="button" data-volver>{t.volver}</button>
+  </div>
+</div>
+
+<style>
+  .medidor {
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .medidor h3 {
+    margin-bottom: var(--space-3);
+  }
+
+  .medidor > div:not([hidden]) {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+  }
+
+  .medidor__tarjeta {
+    width: 100%;
+    max-width: 30rem;
+    border-block: 2px solid var(--color-accent);
+    background: var(--color-surface);
+  }
+
+  .medidor__hueco {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: 30rem;
+    height: 14rem;
+    background: var(--color-text);
+    border-radius: var(--radius);
+  }
+
+  .medidor__circulo {
+    border-radius: 50%;
+    background: var(--color-accent-on-light);
+  }
+
+  .medidor__control {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: 30rem;
+  }
+
+  .medidor__control input {
+    width: 100%;
+    height: var(--tactil);
+    accent-color: var(--color-accent);
+  }
+
+  .medidor__resultado {
+    font-size: var(--text-lead);
+  }
+
+  .medidor__resultado strong {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .medidor__aviso {
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+</style>
+
+<script>
+  const m = document.querySelector<HTMLElement>('[data-medidor]');
+  if (m) {
+    const q = <T extends HTMLElement>(s: string) => m.querySelector<T>(s)!;
+    const escala = q<HTMLInputElement>('[data-escala]');
+    const diametro = q<HTMLInputElement>('[data-diametro]');
+    const pasos = [q('[data-paso="1"]'), q('[data-paso="2"]')];
+    // Punto de partida: lo típico de un celular o de un monitor.
+    escala.value = matchMedia('(pointer: coarse)').matches ? '6.2' : '3.8';
+    const pintar = () => {
+      const pxPorMm = Number(escala.value);
+      q('[data-tarjeta]').style.height = `${53.98 * pxPorMm}px`;
+      const lado = `${Number(diametro.value) * pxPorMm}px`;
+      Object.assign(q('[data-circulo]').style, { width: lado, height: lado });
+      // Marca el talle en la tabla. Entre dos medidas va la más grande, como dice la guía.
+      const filas = [...document.querySelectorAll<HTMLElement>('[data-diametro]:is(tr)')];
+      const cerca = filas.find((f) => Number(f.dataset.diametro) >= Number(diametro.value) - 0.05);
+      filas.forEach((f) => f.classList.toggle('medida', f === cerca && !pasos[1].hidden));
+      q('[data-resultado]').textContent = `${Number(diametro.value).toFixed(1).replace('.', ',')} mm`;
+    };
+    const ver = (i: number) => {
+      pasos.forEach((p, k) => (p.hidden = k !== i));
+      pintar();
+      pasos[i].querySelector<HTMLInputElement>('input')!.focus({ preventScroll: true });
+    };
+    escala.addEventListener('input', pintar);
+    diametro.addEventListener('input', pintar);
+    q('[data-seguir]').addEventListener('click', () => ver(1));
+    q('[data-volver]').addEventListener('click', () => ver(0));
+    pintar();
+    m.hidden = false;
+  }
+</script>

@@ -1,0 +1,30 @@
+{
+  "name": "vulcan-web",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "metales": "node scripts/actualizar-metales.mjs",
+    "dev": "astro dev",
+    "prebuild": "node scripts/actualizar-metales.mjs && node scripts/hornear-textura.mjs",
+    "textura": "node scripts/hornear-textura.mjs",
+    "tokens": "node scripts/exportar-tokens.mjs",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/marcellus": "^5.3.0",
+    "@iconify-json/ph": "^1.2.2",
+    "@iconify-json/tabler": "^1.2.42",
+    "@iconify/utils": "^3.1.7",
+    "astro": "^7.4.0",
+    "gsap": "^3.13.0",
+    "lenis": "^1.3.30"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.64.1",
+    "sharp": "^0.35.5"
+  }
+}

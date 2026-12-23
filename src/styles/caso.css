@@ -1,0 +1,154 @@
+/* Páginas de caso: grilla, curvas y las tres formas de aparecer (A títulos por línea,
+   B textos chicos que se enfocan, C fotos que se destapan). Global porque SplitText crea
+   las líneas en el navegador y los estilos con scope de Astro no las alcanzan.
+   Los estados ocultos existen solo bajo html.js-motion: sin JS se ve todo. */
+
+:root {
+  --reveal-ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --soft-ease: cubic-bezier(0.15, 0.72, 0.33, 0.93);
+  --appear-ease: cubic-bezier(0.35, 0.17, 0.25, 1);
+  --caso-cols: 6;
+  --caso-gap: 1rem;
+  --caso-margen: 1.25rem;
+  --caso-blur: 0.4rem;
+}
+
+@media (min-width: 681px) {
+  :root {
+    --caso-cols: 12;
+    --caso-margen: 2rem;
+    --caso-blur: 1rem;
+  }
+}
+
+@media (min-width: 1181px) {
+  :root {
+    --caso-cols: 20;
+  }
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(var(--caso-cols), minmax(0, 1fr));
+  column-gap: var(--caso-gap);
+  padding-inline: var(--caso-margen);
+  max-width: 1920px;
+  margin-inline: auto;
+}
+
+/* Rótulo chico: pretítulos, etiquetas de ficha, números romanos. */
+.caso-rotulo {
+  font-size: var(--text-small);
+  color: var(--texto-suave);
+}
+
+/* ------------------------------------------------------------- A: líneas -- */
+.linea-mask {
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.js-motion [data-reveal='lineas'] .linea {
+  transition: transform 1.5s var(--reveal-ease) calc(var(--i, 0) * 0.08s);
+}
+
+/* Hasta que SplitText parte el texto, el bloque entero espera oculto (sin salto). */
+.js-motion [data-reveal='lineas'].hide:not(.partido),
+.js-motion [data-reveal='suave'].hide:not(.partido) {
+  opacity: 0;
+}
+
+.js-motion [data-reveal='lineas'].hide .linea {
+  transform: translateY(101%);
+}
+
+/* ------------------------------------------------- B: texto que se enfoca -- */
+.js-motion [data-reveal='suave'] .linea,
+.js-motion [data-reveal='entrada'] {
+  transition:
+    opacity 1.5s var(--soft-ease) calc(var(--i, 0) * 0.06s + var(--d, 0s)),
+    filter 1.5s var(--soft-ease) calc(var(--i, 0) * 0.06s + var(--d, 0s));
+}
+
+.js-motion [data-reveal='suave'].hide .linea,
+.js-motion [data-reveal='entrada'].hide {
+  opacity: 0;
+  filter: blur(var(--caso-blur));
+}
+
+/* ----------------------------------------------------------- C: imágenes -- */
+.marco {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--recorte, 4 / 5);
+  background: color-mix(in srgb, var(--texto) 6%, var(--fondo));
+}
+
+/* El envoltorio es más alto que el marco: el parallax lo mueve sin dejar bordes vacíos. */
+.marco .parallax {
+  position: absolute;
+  inset: -10% 0 auto;
+  height: 130%;
+}
+
+.marco--entero .parallax {
+  inset: 0;
+  height: 100%;
+}
+
+.marco .parallax > :is(img, video, div),
+.marco .parallax .foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: var(--foco, 50% 50%);
+  border-radius: 0;
+}
+
+.marco::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--fondo);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.js-motion .marco[data-reveal]::before {
+  transition: opacity 1s var(--appear-ease);
+}
+
+.js-motion .marco[data-reveal] .parallax {
+  transition: opacity 1s var(--appear-ease);
+}
+
+.js-motion .marco[data-reveal].hide::before {
+  opacity: 1;
+}
+
+.js-motion .marco[data-reveal].hide .parallax {
+  opacity: 0;
+}
+
+/* ------------------------------------------------- movimiento reducido -- */
+@media (prefers-reduced-motion: reduce) {
+  .js-motion [data-reveal='lineas'] .linea,
+  .js-motion [data-reveal='suave'] .linea,
+  .js-motion [data-reveal='entrada'] {
+    transition: opacity 0.6s ease;
+    filter: none !important;
+  }
+
+  .js-motion [data-reveal='lineas'].hide .linea {
+    transform: none;
+    opacity: 0;
+  }
+
+  .js-motion .marco[data-reveal]::before,
+  .js-motion .marco[data-reveal] .parallax {
+    transition-duration: 0.6s;
+  }
+}

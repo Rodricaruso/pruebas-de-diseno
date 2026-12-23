@@ -1,0 +1,29 @@
+---
+// Home. Abre el fuego (Portada); después, un anillo sello recorre el taller (Proceso) y más abajo
+// se hace propio (Símbolo, que termina en WhatsApp). En el medio, lo real: encargos y piezas.
+import { ctaFinal } from '../content';
+import Base from '../layouts/Base.astro';
+import Navbar from '../components/Navbar.astro';
+import Portada from '../components/home/Portada.astro';
+import Proceso from '../components/home/Proceso.astro';
+import Factum from '../components/home/Factum.astro';
+import Casos from '../components/home/Casos.astro';
+import Simbolo from '../components/home/Simbolo.astro';
+import Piezas from '../components/home/Piezas.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base conDatosEstructurados>
+  <Navbar sobrePortada />
+  <main id="contenido" tabindex="-1">
+    <Portada />
+    <Proceso />
+    <Factum />
+    <Casos />
+    <Simbolo />
+    <Piezas />
+    <div id="contacto"><CtaFinal foto={ctaFinal.fotoHome} /></div>
+  </main>
+  <Footer />
+</Base>

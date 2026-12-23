@@ -1,0 +1,275 @@
+---
+// Una pieza del catálogo con página propia, para que pueda aparecer sola en buscadores.
+// Fotos a la izquierda; a la derecha, fija, la orden con un solo precio que cambia según el metal.
+import Base from '../../layouts/Base.astro';
+import Navbar from '../../components/Navbar.astro';
+import Foto from '../../components/Foto.astro';
+import GaleriaPieza from '../../components/catalogo/GaleriaPieza.astro';
+import CtaFinal from '../../components/CtaFinal.astro';
+import PiezasSimilares from '../../components/PiezasSimilares.astro';
+import OrdenPieza from '../../components/catalogo/OrdenPieza.astro';
+import Footer from '../../components/Footer.astro';
+import { catalogo } from '../../content';
+import { productos, tipos, coleccionDe, nombreColeccion, type Producto } from '../../data/productos';
+import { hayFoto, imagenParaCompartir, imagenAbsoluta } from '../../lib/imagenes';
+import { idNegocio } from '../../lib/schema';
+
+export function getStaticPaths() {
+  return productos.map((pieza) => ({ params: { id: pieza.id }, props: { pieza } }));
+}
+
+interface Props {
+  pieza: Producto;
+}
+
+const { pieza } = Astro.props;
+const tipo = tipos[pieza.tipo].singular;
+const ruta = `/catalogo/${pieza.id}`;
+
+const coleccion = coleccionDe(pieza.coleccion);
+// "anillo de plata 925", "aros de plata 925 o enchapados en oro", "anillo, dije o pulsera de alpaca, bronce o plata 925"
+const material = pieza.metal.toLowerCase();
+const tiposTexto = pieza.usos ? pieza.usos.map((u) => u.nombre.split(' ')[0].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' o $1') : tipo.toLowerCase();
+const title = `${pieza.nombre}: ${tiposTexto} de ${material} a medida | Vulcan`;
+// El metal se agrega solo si la descripción no lo nombra ya.
+const nombraMetal = pieza.descripcion.toLowerCase().includes(material.split(' ')[0]);
+const description = [pieza.descripcion, nombraMetal ? '' : `${pieza.metal}.`, catalogo.pieza.encargo].filter(Boolean).join(' ');
+
+// Debajo del nombre, en una línea: "Anillo · Sin piedra · 4 mm × 1 mm". Lo que dice "A confirmar" no va.
+const datos = [pieza.usos ? pieza.usos.map((u) => u.nombre).join(' · ') : tipo, pieza.piedra, pieza.medidas].filter(
+  (v) => v && v !== 'A confirmar',
+);
+
+const imagen = await imagenParaCompartir(pieza.foto.archivo, Astro.site);
+const fotos = (await Promise.all([pieza.foto, ...(pieza.galeria ?? [])].map((f) => imagenAbsoluta(f.archivo, Astro.site)))).filter(Boolean);
+const migas = [
+  { nombre: 'Inicio', ruta: '/' },
+  { nombre: catalogo.titulo, ruta: '/catalogo' },
+  ...(coleccion ? [{ nombre: nombreColeccion(coleccion), ruta: `/colecciones/${coleccion.slug}` }] : []),
+  { nombre: pieza.nombre, ruta },
+];
+
+// Google exige que un Product tenga "offers", "review" o "aggregateRating"; si no, lo marca
+// como problema crítico en Search Console (Fragmentos de productos). Reseñas no tenemos, así
+// que el nodo Product sale solo en las piezas con precio cargado. Las que se consultan siguen
+// con su página, migas y negocio en el schema; al cargarles `precios` el Product aparece solo.
+const valores = Object.values(pieza.precios ?? {});
+const oferta = valores.length
+  ? {
+      offers: {
+        '@type': 'AggregateOffer',
+        priceCurrency: 'ARS',
+        lowPrice: Math.min(...valores),
+        highPrice: Math.max(...valores),
+        offerCount: valores.length,
+        availability: 'https://schema.org/MadeToOrder',
+      },
+    }
+  : {};
+const producto = {
+  '@type': 'Product',
+  '@id': `${new URL(ruta, Astro.site).href}#pieza`,
+  name: pieza.usos ? pieza.nombre : `${tipo} ${pieza.nombre}`,
+  description: pieza.descripcion,
+  ...(fotos.length ? { image: fotos } : {}),
+  material: pieza.metales.join(', '),
+  category: pieza.usos ? pieza.usos.map((u) => tipos[u.id].plural).join(', ') : tipos[pieza.tipo].plural,
+  brand: { '@type': 'Brand', name: 'Vulcan' },
+  manufacturer: { '@id': idNegocio(Astro.site) },
+  url: new URL(ruta, Astro.site).href,
+  ...oferta,
+};
+---
+
+<Base
+  title={title}
+  description={description}
+  migas={migas}
+  esquema={valores.length ? [producto] : []}
+  imagen={imagen}
+>
+  <Navbar ocultable />
+  <main id="contenido" tabindex="-1">
+    <div class="contenedor pieza-pagina">
+      <GaleriaPieza pieza={pieza} />
+
+      <div class="pieza-pagina__texto">
+        <a class="pieza-pagina__volver" href={coleccion ? `/colecciones/${coleccion.slug}` : `/catalogo#${pieza.id}`}>
+          <span aria-hidden="true">←</span> {coleccion ? `LÁM. ${coleccion.lamina} · ${nombreColeccion(coleccion)}` : catalogo.pieza.volver}
+        </a>
+        <h1>{pieza.nombre}</h1>
+        <p class="pieza-pagina__tipo">{datos.join(' · ')}</p>
+        <p class="bajada">{pieza.descripcion}</p>
+        <p class="pieza-pagina__encargo">{catalogo.pieza.encargo}</p>
+        <OrdenPieza pieza={pieza} />
+      </div>
+    </div>
+    {pieza.usos?.every((u) => hayFoto(u.foto.archivo)) && (
+      <section class="contenedor usos" aria-labelledby="usos-titulo">
+        <h2 id="usos-titulo">{catalogo.coleccion.usos}</h2>
+        <ul class="usos__grilla">
+          {pieza.usos.map((u, i) => (
+            <li>
+              <div class="usos__foto"><Foto foto={u.foto} proporcion="4 / 5" sizes="(min-width: 900px) 30vw, 80vw" /></div>
+              <p class="usos__numero" aria-hidden="true">{['I', 'II', 'III', 'IV'][i]}</p>
+              <h3>{u.nombre}</h3>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <PiezasSimilares pieza={pieza} />
+  </main>
+  <CtaFinal />
+  <Footer />
+</Base>
+
+<style>
+  .pieza-pagina {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: var(--space-5) var(--seccion);
+  }
+
+  /* En el celular, la barra fija de abajo no tapa el final de la página. */
+  :global(body) {
+    padding-bottom: 5rem;
+  }
+
+  .pieza-pagina__texto {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    justify-items: start;
+  }
+
+  .pieza-pagina__texto h1 {
+    font-size: clamp(3rem, 2rem + 3.4vw, 5.5rem);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .pieza-pagina__volver {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tactil);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .pieza-pagina__volver:hover {
+    color: var(--color-accent);
+  }
+
+  .pieza-pagina__tipo {
+    color: var(--color-text-muted);
+  }
+
+  .pieza-pagina__texto .bajada {
+    color: var(--color-text-muted);
+    max-width: 38ch;
+  }
+
+  .pieza-pagina__encargo {
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-2);
+  }
+
+  .usos {
+    display: grid;
+    gap: var(--space-6);
+    padding-bottom: var(--seccion);
+  }
+
+  .usos h2 {
+    font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  }
+
+  .usos__grilla {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(13rem, 70%);
+    gap: var(--space-4);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .usos__grilla li {
+    scroll-snap-align: start;
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+  }
+
+  .usos__foto {
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    margin-bottom: var(--space-2);
+  }
+
+  .usos__foto :global(.foto) {
+    border-radius: 0;
+  }
+
+  .usos__numero {
+    font-family: var(--font-display);
+    color: var(--acento);
+    font-size: 1.25rem;
+  }
+
+  .usos h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .usos__grilla {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      overflow: visible;
+    }
+  }
+
+  /* Compu: las fotos bajan y la orden queda fija a la derecha. */
+  @media (min-width: 900px) {
+    :global(body) {
+      padding-bottom: 0;
+    }
+
+    .pieza-pagina {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      column-gap: clamp(3rem, 6vw, 6rem);
+      align-items: start;
+      padding-top: var(--space-8);
+    }
+
+    .pieza-pagina__texto {
+      position: sticky;
+      top: calc(var(--alto-navbar) + var(--space-4));
+    }
+  }
+</style>
+
+<script>
+  // Si la columna de la orden es más alta que la pantalla, se pega por abajo en vez de por arriba:
+  // así se llega a leer entera mientras bajan las fotos.
+  const columna = document.querySelector<HTMLElement>('.pieza-pagina__texto');
+  if (columna) {
+    const ajustar = () => {
+      const arriba = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--alto-navbar')) + 16;
+      columna.style.top = `${Math.min(arriba, innerHeight - columna.offsetHeight - 16)}px`;
+    };
+    ajustar();
+    new ResizeObserver(ajustar).observe(columna);
+    addEventListener('resize', ajustar);
+  }
+</script>

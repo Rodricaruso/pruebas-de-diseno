@@ -1,0 +1,164 @@
+---
+// El detalle de cada etapa con un anillo real: el del escudo, del dibujo a la pieza pulida.
+// En compu la foto queda fija a la izquierda, a toda la altura, y cambia con el texto que se lee.
+// En celular (y sin JS) cada etapa lleva su foto arriba.
+import Foto from './Foto.astro';
+import { proceso, taller } from '../content';
+const { etapas } = proceso;
+// **así** se marca lo importante en content.ts
+const partes = (texto: string) => texto.split('**').map((t, i) => ({ t, fuerte: i % 2 === 1 }));
+---
+
+<section class="etapas" aria-labelledby="etapas-titulo" data-etapas>
+  <div class="etapas__fotos" aria-hidden="true">
+    {etapas.map((e, i) => <Foto foto={{ ...e.foto, alt: '' }} proporcion="auto" carga="eager" sizes="(min-width: 900px) 50vw, 1px" anchos={[700, 1200]} class:list={['etapas__foto', { visible: i === 0 }]} />)}
+  </div>
+  <div class="etapas__textos">
+    <h2 id="etapas-titulo">{taller.detalle.titulo}</h2>
+    <ol>
+      {etapas.map((e, i) => (
+        <li class:list={{ activa: i === 0 }} data-etapa>
+          <Foto foto={e.foto} proporcion="4 / 5" sizes="(min-width: 900px) 1px, 100vw" class="etapas__chica" />
+          <h3>{e.titulo}</h3>
+          <p>{partes(e.texto).map(({ t, fuerte }) => (fuerte ? <strong>{t}</strong> : t))}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .etapas__fotos {
+    display: none;
+  }
+
+  .etapas__textos {
+    padding: 0 var(--gutter) var(--seccion);
+  }
+
+  .etapas h2 {
+    font-size: var(--text-h1);
+    margin-bottom: var(--space-6);
+  }
+
+  .etapas ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .etapas h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.25rem, 1.2rem + 4.2vw, 5rem);
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    margin-bottom: var(--space-3);
+  }
+
+  .etapas p {
+    max-width: 36ch;
+    font-size: var(--text-lead);
+    line-height: 1.55;
+    color: var(--texto-suave);
+  }
+
+  .etapas strong {
+    font-weight: 500;
+    color: var(--texto);
+  }
+
+  .etapas li :global(.etapas__chica) {
+    margin-bottom: var(--space-4);
+  }
+
+  @media (min-width: 900px) {
+    .etapas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .etapas__fotos {
+      display: block;
+      position: sticky;
+      top: 72px;
+      height: calc(100svh - 72px);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .etapas__fotos :global(.etapas__foto) {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      object-fit: cover;
+      /* Cada foto nueva sube y tapa a la anterior, como las láminas de un archivo. */
+      clip-path: inset(100% 0 0);
+      transition: clip-path 800ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .etapas__fotos :global(.visible) {
+      clip-path: inset(0);
+    }
+
+    .etapas__textos {
+      padding: var(--seccion) max(var(--gutter), calc(50vw - var(--ancho-max) / 2 + var(--gutter))) 0 clamp(2.5rem, 6vw, 6rem);
+    }
+
+    .etapas h2 {
+      font-size: var(--text-h3);
+      color: var(--texto-suave);
+      margin: 0;
+    }
+
+    .etapas ol {
+      gap: 0;
+    }
+
+    .etapas li {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 78svh;
+      transition: opacity 420ms var(--ease-out);
+    }
+
+    .etapas li :global(.etapas__chica) {
+      display: none;
+    }
+
+    .etapas.viva li:not(.activa) {
+      opacity: 0.4;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .etapas__fotos :global(.etapas__foto) {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-etapas]').forEach((zona) => {
+    zona.classList.add('viva');
+    const textos = [...zona.querySelectorAll<HTMLElement>('[data-etapa]')];
+    const fotos = [...zona.querySelectorAll<HTMLElement>('.etapas__foto')];
+    // Activa: la etapa que cruza el medio de la pantalla.
+    const visor = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (!e.isIntersecting) continue;
+          const i = textos.indexOf(e.target as HTMLElement);
+          textos.forEach((t, k) => t.classList.toggle('activa', k === i));
+          fotos.forEach((f, k) => f.classList.toggle('visible', k <= i));
+        }
+      },
+      { rootMargin: '-50% 0px -50% 0px' },
+    );
+    textos.forEach((t) => visor.observe(t));
+  });
+</script>

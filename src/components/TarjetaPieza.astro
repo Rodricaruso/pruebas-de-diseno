@@ -1,0 +1,158 @@
+---
+// Una pieza del catálogo. Versión corta en la Vitrina de la home; versión completa
+// (ficha y botón de consulta) en /catalogo, con enlace a la página de la pieza.
+// Todas usan la misma ficha.
+import { tipos, texturas, coleccionDe, nombreColeccion, enPesos, precioDesde, type Producto } from '../data/productos';
+import Foto from './Foto.astro';
+import { consultaPieza } from '../lib/whatsapp';
+
+interface Props {
+  pieza: Producto;
+  completa?: boolean;
+  compacta?: boolean; // solo nombre y tipo: la grilla de /catalogo, que lleva a la página de la pieza
+}
+
+const { pieza, completa = false, compacta = false } = Astro.props;
+const tipo = tipos[pieza.tipo].singular;
+const ref = `web-catalogo-${pieza.id}`;
+const consulta = consultaPieza(pieza);
+const pagina = `/catalogo/${pieza.id}`;
+const coleccion = coleccionDe(pieza.coleccion);
+const tipoTexto = pieza.usos ? pieza.usos.map((u) => u.nombre.split(' ')[0]).join(', ') : tipo;
+const texturasTexto = pieza.texturas?.map((t) => texturas[t].nombre).join(', ');
+const desde = precioDesde(pieza);
+const precioTexto = desde ? `Desde ${enPesos(desde)}` : 'Consultanos';
+---
+
+<article class:list={['pieza', { 'pieza--completa': completa, 'pieza--compacta': compacta }]} data-tipo={pieza.tipo}>
+  <div class="pieza__imagen">
+    {completa && <a class="pieza__enlace-foto" href={pagina} tabindex="-1" aria-hidden="true"></a>}
+    <Foto foto={pieza.foto} proporcion="4 / 5" carga="lazy" sizes={completa ? '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw' : compacta ? '(min-width: 720px) 14rem, 46vw' : '(min-width: 768px) 22rem, 70vw'} />
+  </div>
+
+  <div class="pieza__cuerpo">
+    <h3 class="pieza__nombre">{completa ? <a href={pagina}>{pieza.nombre}</a> : pieza.nombre}</h3>
+    <p class="pieza__tipo">{compacta ? tipoTexto : `${tipoTexto} · ${pieza.metal}`}</p>
+    {desde && !completa && <p class="pieza__precio">{precioTexto}</p>}
+
+    {completa && (
+      <>
+        <p class="pieza__descripcion">{pieza.descripcion}</p>
+        <dl class="pieza__ficha">
+          {texturasTexto && <div><dt>Textura</dt><dd>{texturasTexto}</dd></div>}
+          <div><dt>Piedra</dt><dd>{pieza.piedra}</dd></div>
+          <div><dt>Precio</dt><dd>{precioTexto}</dd></div>
+        </dl>
+        <a class="boton boton--secundario pieza__consulta" href={consulta} target="_blank" rel="noopener" data-ref={ref}>
+          Consultar por {pieza.nombre}
+        </a>
+      </>
+    )}
+
+    {!completa && !compacta && coleccion && <p class="pieza__terminacion">{nombreColeccion(coleccion)}</p>}
+  </div>
+</article>
+
+<style>
+  .pieza {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+
+  .pieza__imagen {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+  }
+
+  .pieza__imagen :global(.foto) {
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .pieza--compacta {
+    gap: var(--space-3);
+  }
+
+  .pieza--compacta .pieza__nombre {
+    font-size: 1.25rem;
+  }
+
+  .pieza__cuerpo {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .pieza__nombre {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.5rem;
+  }
+
+  .pieza__nombre a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--color-border);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--dur-3) var(--ease-out);
+  }
+
+  .pieza__nombre a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* La foto también lleva a la página de la pieza (el enlace accesible es el nombre). */
+  .pieza__enlace-foto {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .pieza__tipo,
+  .pieza__terminacion {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  .pieza__precio {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+  }
+
+  .pieza__descripcion {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+  }
+
+  .pieza__ficha {
+    margin: var(--space-4) 0 0;
+    display: grid;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .pieza__ficha div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--text-small);
+  }
+
+  .pieza__ficha dt {
+    color: var(--color-text-muted);
+  }
+
+  .pieza__ficha dd {
+    margin: 0;
+    text-align: right;
+  }
+
+  .pieza__consulta {
+    margin-top: var(--space-4);
+  }
+</style>

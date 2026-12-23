@@ -1,0 +1,48 @@
+---
+// El mismo anillo en tres etapas, en una sola foto horizontal. Cada rótulo va debajo de su pieza.
+import Foto from './Foto.astro';
+import type { Foto as TipoFoto } from '../content';
+
+interface Props {
+  titulo: string;
+  foto: TipoFoto;
+  rotulos: string[];
+}
+
+const { titulo, foto, rotulos } = Astro.props;
+---
+
+<figure class="tres-etapas contenedor">
+  <h2 class="tres-etapas__titulo">{titulo}</h2>
+  <div class="tres-etapas__foto">
+    <Foto foto={foto} proporcion="2 / 1" sizes="(min-width: 1280px) 1240px, 100vw" />
+  </div>
+  <figcaption>
+    <ol class="tres-etapas__rotulos" style={`--n: ${rotulos.length}`}>
+      {rotulos.map((rotulo) => <li>{rotulo}</li>)}
+    </ol>
+  </figcaption>
+</figure>
+
+<style>
+  .tres-etapas {
+    margin-block: calc(var(--seccion) * 1.2);
+  }
+
+  .tres-etapas__titulo {
+    margin-bottom: var(--space-6);
+    font-size: var(--text-h1);
+  }
+
+  .tres-etapas__rotulos {
+    list-style: none;
+    padding: var(--space-4) 0 0;
+    display: grid;
+    grid-template-columns: repeat(var(--n), 1fr);
+    gap: var(--space-2);
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 0.7rem + 1.3vw, 1.75rem);
+    line-height: 1.15;
+    text-align: center;
+  }
+</style>

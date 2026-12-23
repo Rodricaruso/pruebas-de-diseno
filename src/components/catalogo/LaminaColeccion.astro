@@ -1,0 +1,132 @@
+---
+// Las piezas de una colección, de a una: foto grande y ficha al costado, alternando el lado.
+import Foto from '../Foto.astro';
+import { catalogo } from '../../content';
+import { piezasDe, tipos, texturas, enPesos, precioDesde, type Coleccion } from '../../data/productos';
+import { consultaPieza } from '../../lib/whatsapp';
+
+interface Props {
+  coleccion: Coleccion;
+}
+const { coleccion } = Astro.props;
+const t = catalogo.coleccion;
+const piezas = piezasDe(coleccion.slug).map((p) => {
+  const desde = precioDesde(p);
+  const datos = [
+    [t.datos.tipo, p.usos ? p.usos.map((u) => u.nombre).join(', ') : tipos[p.tipo].singular],
+    [t.datos.metal, p.metal],
+    [t.datos.textura, p.texturas?.map((x) => texturas[x].nombre).join(', ')],
+    [t.datos.piedra, p.piedra],
+    [t.datos.precio, desde ? `Desde ${enPesos(desde)}` : 'Consultanos'],
+  ].filter(([, v]) => v);
+  return { p, datos };
+});
+---
+
+<header class="coleccion__cabecera">
+  <h1 class="titulo-pagina">{coleccion.nombre}</h1>
+  <p class="bajada">{coleccion.descripcion}</p>
+</header>
+
+<ul class="coleccion__piezas">
+  {piezas.map(({ p, datos }) => (
+    <li>
+      <a class="coleccion__foto" href={`/catalogo/${p.id}`} tabindex="-1" aria-hidden="true" style={`view-transition-name: pieza-${p.id}`}>
+        <Foto foto={p.foto} proporcion="4 / 5" sizes="(min-width: 900px) 55vw, 100vw" anchos={[640, 1000, 1400]} />
+      </a>
+      <div class="coleccion__ficha">
+        <h2>{p.nombre}</h2>
+        <p class="bajada">{p.descripcion}</p>
+        <dl>{datos.map(([dt, dd]) => <div><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>
+        <div class="coleccion__acciones">
+          <a class="boton boton--principal" href={`/catalogo/${p.id}`}>{t.verPieza} {p.nombre}</a>
+          <a class="boton boton--secundario" href={consultaPieza(p)} target="_blank" rel="noopener" data-ref={`web-catalogo-${p.id}`}>{t.consultar}</a>
+        </div>
+      </div>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .coleccion__cabecera {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .coleccion__piezas {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: calc(var(--seccion) * 1.1);
+  }
+
+  .coleccion__piezas li {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .coleccion__foto {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+
+  .coleccion__ficha {
+    display: grid;
+    gap: var(--space-4);
+    align-content: center;
+  }
+
+  .coleccion__ficha h2 {
+    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 5rem);
+    line-height: 1;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  dt {
+    color: var(--texto-suave);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .coleccion__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  @media (min-width: 900px) {
+    .coleccion__cabecera {
+      grid-template-columns: 7fr 5fr;
+      gap: var(--space-8);
+      align-items: end;
+    }
+
+    .coleccion__piezas li {
+      grid-template-columns: 7fr 5fr;
+      gap: var(--space-8);
+    }
+
+    .coleccion__piezas li:nth-child(even) {
+      grid-template-columns: 5fr 7fr;
+    }
+
+    .coleccion__piezas li:nth-child(even) .coleccion__foto {
+      order: 1;
+    }
+
+    .coleccion__foto :global(.foto) {
+      height: min(84svh, 50rem);
+      aspect-ratio: auto !important;
+    }
+  }
+</style>

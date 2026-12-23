@@ -1,0 +1,97 @@
+---
+// La puerta a /laboratorio desde el catálogo: ya con su color, para que se note que es otro lugar.
+import Foto from '../Foto.astro';
+import { hayFoto } from '../../lib/imagenes';
+import { catalogo } from '../../content';
+import { laboratorio } from '../../data/productos';
+
+const piezas = laboratorio.filter((p) => p.forma && hayFoto(p.foto.archivo));
+const { laboratorio: textos } = catalogo;
+---
+
+<section class="entrada" id="laboratorio" aria-labelledby="laboratorio-titulo">
+  <div class="contenedor entrada__grilla">
+    <div class="entrada__texto">
+      <h2 id="laboratorio-titulo">{textos.titulo}</h2>
+      <p class="bajada">{textos.bajada}</p>
+      <a class="boton entrada__boton" href="/laboratorio">{textos.entrar}</a>
+    </div>
+    <ul class="entrada__fotos">
+      {piezas.map((p) => (
+        <li>
+          <Foto foto={p.foto} proporcion="4 / 5" sizes="(min-width: 900px) 20vw, 33vw" />
+          <span>{p.nombre}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .entrada {
+    background: var(--uv);
+    color: #fff;
+    padding-block: var(--seccion);
+  }
+
+  .entrada__grilla {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .entrada__texto {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+    align-content: center;
+  }
+
+  .entrada h2 {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: clamp(2.75rem, 1.6rem + 4.6vw, 6rem);
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+  }
+
+  .entrada .bajada {
+    color: #fff;
+  }
+
+  .entrada__boton {
+    background: #fff;
+    color: var(--uv-hondo);
+  }
+
+  .entrada__boton:hover {
+    background: #dcd6ff;
+  }
+
+  .entrada a:focus-visible {
+    outline-color: #fff;
+  }
+
+  .entrada__fotos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .entrada__fotos li {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .entrada__fotos :global(.foto) {
+    filter: grayscale(1) contrast(1.05);
+  }
+
+  @media (min-width: 900px) {
+    .entrada__grilla {
+      grid-template-columns: 5fr 7fr;
+    }
+  }
+</style>

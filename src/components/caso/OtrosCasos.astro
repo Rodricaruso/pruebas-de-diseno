@@ -1,0 +1,271 @@
+---
+// Al pie del caso: hasta tres casos más, como tarjetas. Al pasar el mouse la portada se funde
+// con una segunda foto del proceso; en el celular cambia sola cuando la tarjeta queda al centro.
+import Marco from './Marco.astro';
+import Foto from '../Foto.astro';
+import { casoPagina } from '../../content';
+import { numeral, segundaFoto, type CasoEntrada } from '../../lib/casos';
+
+interface Props {
+  otros: CasoEntrada[];
+}
+
+const { otros } = Astro.props;
+const pocos = otros.length <= 2;
+---
+
+<nav class="otros-casos" aria-labelledby="otros-titulo">
+  <header class="otros-casos__cabecera grilla">
+    <div class="otros-casos__titulo">
+      <h2 id="otros-titulo" class="hide" data-reveal="lineas">{casoPagina.otros}</h2>
+    </div>
+    <div class="otros-casos__catalogo">
+      <a class="otros-casos__link hide" data-reveal="entrada" href="/#trabajos">
+        {casoPagina.todos}
+      </a>
+    </div>
+  </header>
+
+  <ul class:list={['otros-casos__lista grilla', { 'otros-casos__lista--pocos': pocos }]}>
+    {otros.map((otro, n) => {
+      const segunda = segundaFoto(otro.data);
+      return (
+        <li class="tarjeta-caso" style={`--d: ${n / 10}s`}>
+          <a href={`/casos/${otro.id}`}>
+            <Marco
+              class:list={['tarjeta-caso__fotos', { 'con-fondo': otro.data.portadaFondo }]}
+              foto={otro.data.portada}
+              proporcion="1 / 1.25"
+              foco={otro.data.foco}
+              parallax={false}
+              sizes="(min-width: 1181px) 30vw, (min-width: 681px) 33vw, 80vw"
+              anchos={[480, 800, 1200]}
+            >
+              {segunda && (
+                <div class="tarjeta-caso__segunda" style={segunda.foco && `--foco: ${segunda.foco}`}>
+                  <Foto foto={segunda} proporcion="1 / 1.25" sizes="(min-width: 1181px) 30vw, (min-width: 681px) 33vw, 80vw" />
+                </div>
+              )}
+            </Marco>
+            <div class="tarjeta-caso__fila">
+              <h3 class="tarjeta-caso__nombre hide" data-reveal="entrada"><span>{otro.data.titulo}</span></h3>
+              <span class="caso-rotulo hide" data-reveal="entrada" aria-hidden="true">{numeral(otro.data.orden)}</span>
+            </div>
+            <p class="tarjeta-caso__resumen hide" data-reveal="entrada">{otro.data.resumen}</p>
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+</nav>
+
+<style>
+  .otros-casos {
+    position: relative;
+    z-index: 2;
+    background: var(--fondo);
+    color: var(--texto);
+    padding-block: var(--space-8) var(--space-9);
+    border-top: 1px solid var(--borde);
+  }
+
+  /* ---------------------------------------------------------- cabecera -- */
+  .otros-casos__cabecera {
+    row-gap: var(--space-5);
+    margin-bottom: var(--space-7);
+  }
+
+  .otros-casos__titulo,
+  .otros-casos__catalogo {
+    grid-column: 1 / -1;
+  }
+
+  .otros-casos__titulo h2 {
+    margin: 0;
+    font-size: clamp(2.25rem, 1.6rem + 3vw, 4.5rem);
+    line-height: 1.05;
+  }
+
+  .otros-casos__catalogo {
+    display: grid;
+    gap: var(--space-2);
+    align-content: end;
+  }
+
+  .otros-casos__link {
+    justify-self: start;
+    padding-bottom: 2px;
+    border-bottom: 1px solid currentColor;
+    font-size: var(--text-small);
+    color: var(--texto);
+    text-decoration: none;
+  }
+
+  .otros-casos__link:hover {
+    color: var(--acento);
+  }
+
+  /* ----------------------------------------------------------- tarjetas -- */
+  /* Celular: carrusel de costado (se ve el borde de la que sigue). */
+  .otros-casos__lista {
+    list-style: none;
+    margin: 0;
+    display: flex;
+    gap: var(--caso-gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--caso-margen);
+    scrollbar-width: none;
+  }
+
+  .otros-casos__lista::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tarjeta-caso {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+  }
+
+  .otros-casos__lista--pocos {
+    display: grid;
+    overflow: visible;
+  }
+
+  .otros-casos__lista--pocos .tarjeta-caso {
+    grid-column: span 3;
+  }
+
+  .tarjeta-caso a {
+    display: grid;
+    gap: var(--space-3);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* La segunda foto, debajo de la portada; la portada se funde para mostrarla. */
+  .tarjeta-caso__segunda {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .tarjeta-caso__segunda :global(.foto) {
+    width: 100%;
+    height: 100%;
+    object-position: var(--foco, 50% 50%);
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+
+  .tarjeta-caso :global(.tarjeta-caso__fotos .parallax) {
+    inset: 0;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .tarjeta-caso :global(.tarjeta-caso__fotos .parallax .foto) {
+    transition: opacity 1s var(--appear-ease);
+  }
+
+  .tarjeta-caso :global(.con-fondo .parallax) {
+    background: radial-gradient(ellipse 70% 60% at 50% 46%, color-mix(in srgb, var(--bronce) 34%, var(--escoria)) 0%, var(--fragua) 62%, var(--forja) 100%);
+  }
+
+  .tarjeta-caso :global(.con-fondo .parallax img.foto) {
+    object-fit: contain;
+    padding: 14%;
+  }
+
+  .tarjeta-caso.cambiada :global(.tarjeta-caso__fotos .parallax .foto) {
+    opacity: 0;
+  }
+
+  .tarjeta-caso.cambiada :global(.con-fondo .parallax) {
+    background: transparent;
+  }
+
+  .tarjeta-caso__fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .tarjeta-caso__nombre {
+    margin: 0;
+    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+    line-height: 1.15;
+  }
+
+  .tarjeta-caso__nombre span {
+    position: relative;
+  }
+
+  .tarjeta-caso__nombre span::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.8s var(--appear-ease);
+  }
+
+  .tarjeta-caso__resumen {
+    margin: 0;
+    font-size: var(--text-small);
+    color: var(--texto-suave);
+  }
+
+  @media (hover: hover) {
+    .tarjeta-caso a:hover :global(.tarjeta-caso__fotos .parallax .foto) {
+      opacity: 0;
+    }
+
+    .tarjeta-caso a:hover :global(.con-fondo .parallax) {
+      background: transparent;
+    }
+
+    .tarjeta-caso a:hover .tarjeta-caso__nombre span::before {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+
+  /* ----------------------------------------------------------- tablet -- */
+  @media (min-width: 681px) {
+    .otros-casos__titulo { grid-column: 1 / 8; }
+    .otros-casos__catalogo { grid-column: 8 / 13; justify-items: end; text-align: right; }
+    .otros-casos__link { justify-self: end; }
+
+    .otros-casos__lista {
+      display: grid;
+      overflow: visible;
+      row-gap: var(--space-7);
+    }
+
+    .tarjeta-caso,
+    .otros-casos__lista--pocos .tarjeta-caso {
+      grid-column: span 4;
+    }
+  }
+
+  @media (min-width: 1181px) {
+    .otros-casos__titulo { grid-column: 1 / 13; }
+    .otros-casos__catalogo { grid-column: 14 / 21; }
+
+    .otros-casos__lista {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .tarjeta-caso,
+    .otros-casos__lista--pocos .tarjeta-caso {
+      grid-column: span 1;
+    }
+  }
+</style>

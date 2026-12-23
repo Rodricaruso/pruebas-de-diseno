@@ -1,0 +1,217 @@
+---
+// La bajada del caso y sus etapas en una galería despareja: cinco armados que se repiten
+// (la sexta etapa usa el armado de la primera). Cada foto tiene su proporción; el campo
+// `recorte` de la etapa la pisa.
+import Marco from './Marco.astro';
+import CasoComparacion from './CasoComparacion.astro';
+import { buscarImagen } from '../../lib/imagenes';
+import type { DatosCaso } from '../../lib/casos';
+
+interface Props {
+  caso: DatosCaso;
+}
+
+const { caso } = Astro.props;
+
+const proporciones = {
+  alta: '1 / 1.585',
+  cuadrada: '1 / 1',
+  vertical: '1 / 1.25',
+  angosta: '1 / 1.5',
+  horizontal: '1.4 / 1',
+  ancha: '2 / 1',
+} as const;
+const porArmado = ['alta', 'cuadrada', 'vertical', 'angosta', 'horizontal'] as const;
+
+const etapas = await Promise.all(
+  caso.etapas.map(async (etapa, n) => {
+    const armado = (n % 5) + 1;
+    let recorte = etapa.recorte ?? porArmado[armado - 1];
+    // El quinto armado es apaisado solo si la foto lo es; si es vertical, va en 4:5.
+    if (!etapa.recorte && armado === 5) {
+      const img = etapa.foto && (await buscarImagen(etapa.foto.archivo));
+      recorte = img && img.width > img.height ? 'horizontal' : 'vertical';
+    }
+    return { ...etapa, armado, recorte, numero: String(n + 1).padStart(2, '0') };
+  }),
+);
+
+const cantidad = `${etapas.length} ${etapas.length === 1 ? 'etapa' : 'etapas'}`;
+---
+
+<section class="caso-proceso">
+  <div class="caso-intro grilla">
+    <div class="caso-intro__pre">
+      <p class="caso-rotulo hide" data-reveal="entrada">El proceso</p>
+      <p class="caso-rotulo hide" data-reveal="entrada" style="--d: .1s">{cantidad}</p>
+    </div>
+    <p class="caso-intro__bajada hide" data-reveal="lineas">{caso.bajada}</p>
+  </div>
+
+  {caso.comparacion && <CasoComparacion comparacion={caso.comparacion} />}
+
+  <ol class="caso-etapas grilla">
+    {etapas.map((etapa) => (
+      <li class:list={['etapa', `etapa--${etapa.armado}`, `etapa--${etapa.recorte}`, { 'etapa--entera': etapa.entero }]}>
+        <Marco
+          class="etapa__foto"
+          foto={etapa.foto}
+          video={etapa.video}
+          proporcion={proporciones[etapa.recorte]}
+          foco={etapa.foco}
+          entero={etapa.entero}
+          sizes="(min-width: 1181px) 45vw, (min-width: 681px) 60vw, 100vw"
+        />
+        <div class="etapa__texto">
+          <span class="etapa__numero hide" data-reveal="entrada" aria-hidden="true">{etapa.numero}</span>
+          <p class="hide" data-reveal="suave">{etapa.texto}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .caso-proceso {
+    position: relative;
+    z-index: 2;
+    background: var(--fondo);
+    color: var(--texto);
+    padding-block: var(--space-9) var(--space-8);
+  }
+
+  /* ------------------------------------------------------------- intro -- */
+  .caso-intro {
+    row-gap: var(--space-5);
+    margin-bottom: var(--space-9);
+  }
+
+  .caso-intro__pre {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: var(--space-6);
+  }
+
+  .caso-intro__bajada {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.1rem + 2vw, 3rem);
+    line-height: 1.2;
+    text-wrap: pretty;
+  }
+
+  /* ------------------------------------------------------------ etapas -- */
+  .caso-etapas {
+    list-style: none;
+    margin-block: 0;
+    row-gap: 4rem;
+  }
+
+  .etapa {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-content: start;
+  }
+
+  .etapa :global(.etapa__foto) {
+    grid-column: 1 / -1;
+  }
+
+  /* Celular: texto siempre debajo, número en 2 columnas y párrafo en 4. */
+  .etapa__texto {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    margin-top: 0.875rem;
+    align-items: baseline;
+  }
+
+  .etapa__numero {
+    grid-column: 1 / 3;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.6rem + 1.5vw, 3rem);
+    line-height: 1;
+    color: var(--acento);
+  }
+
+  .etapa__texto p {
+    grid-column: 3 / -1;
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: 1.5;
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  /* ----------------------------------------------------------- tablet -- */
+  @media (min-width: 681px) {
+    .caso-intro__bajada { grid-column: 1 / 10; }
+    .caso-etapas { row-gap: 6rem; }
+
+    /* Texto al costado: número arriba y párrafo debajo, en una columna angosta. */
+    .etapa--1 .etapa__texto,
+    .etapa--3 .etapa__texto {
+      display: block;
+      margin-top: 0;
+    }
+
+    .etapa--1 .etapa__numero,
+    .etapa--3 .etapa__numero,
+    .etapa--4 .etapa__numero {
+      display: block;
+      margin-bottom: var(--space-3);
+    }
+
+    .etapa--1 { grid-column: 1 / 11; }
+    .etapa--1 :global(.etapa__foto) { grid-column: 1 / 8; }
+    .etapa--1 .etapa__texto { grid-column: 8 / 11; }
+
+    .etapa--2 { grid-column: 6 / 13; }
+    .etapa--2 .etapa__numero { grid-column: 1 / 3; }
+    .etapa--2 .etapa__texto p { grid-column: 3 / -1; }
+
+    /* Cuadro completo: mismo ancho que la 4.ª etapa, alineado a la izquierda de su armado. */
+    .etapa--2.etapa--entera :global(.etapa__foto) { grid-column: 1 / 6; }
+    .etapa--2.etapa--entera .etapa__texto p { grid-column: 3 / 6; text-align: left; }
+
+    .etapa--3 { grid-column: 3 / 13; align-items: end; }
+    .etapa--3 :global(.etapa__foto) { grid-column: 1 / 8; }
+    .etapa--3 .etapa__texto { grid-column: 8 / 11; align-self: end; }
+
+    .etapa--4 { grid-column: 1 / 6; }
+    .etapa--4 .etapa__texto { display: block; grid-column: 1 / 4; margin-top: 1rem; }
+
+    .etapa--5 { grid-column: 3 / 13; }
+    .etapa--5 .etapa__texto p { grid-column: 3 / 9; }
+
+    /* Fotos verticales en armados anchos: no ocupan todo, para no quedar gigantes. */
+    .etapa--5.etapa--vertical :global(.etapa__foto) { grid-column: 1 / 8; }
+  }
+
+  /* ---------------------------------------------------------- desktop -- */
+  /* Columnas como líneas de la grilla de 20: la 2.ª etapa comparte fila con la 1.ª (más abajo)
+     y la 5.ª con la 4.ª. */
+  @media (min-width: 1181px) {
+    .caso-intro__bajada { grid-column: 1 / 13; }
+    .caso-etapas { row-gap: 10rem; }
+
+    .etapa--1 { grid-column: 2 / 13; }
+    .etapa--1 :global(.etapa__foto) { grid-column: 1 / 9; }
+    .etapa--1 .etapa__texto { grid-column: 9 / 12; align-self: start; padding-left: var(--caso-gap); }
+
+    .etapa--2 { grid-column: 13 / 21; margin-top: 32.5rem; }
+    .etapa--2 .etapa__numero { grid-column: 1 / 3; }
+    .etapa--2 .etapa__texto p { grid-column: 3 / -1; }
+
+    .etapa--3 { grid-column: 7 / 18; }
+    .etapa--3 :global(.etapa__foto) { grid-column: 1 / 9; }
+    .etapa--3 .etapa__texto { grid-column: 9 / 12; padding-left: var(--caso-gap); }
+
+    .etapa--4 { grid-column: 1 / 6; }
+
+    .etapa--5 { grid-column: 9 / 21; margin-top: 17.5rem; }
+    .etapa--5 .etapa__texto p { grid-column: 3 / 9; }
+  }
+</style>

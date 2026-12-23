@@ -1,0 +1,44 @@
+---
+// Las piezas del catálogo: fotos grandes, sobre claro.
+import { vitrina } from '../../content';
+import { productos } from '../../data/productos';
+import GrillaPiezas from '../GrillaPiezas.astro';
+// Primero las que tienen precio.
+const piezas = [...productos].sort((a, b) => Number(!!b.precios) - Number(!!a.precios));
+---
+
+<section class="piezas tema-claro" aria-labelledby="piezas-titulo">
+  <div class="contenedor">
+    <header class="piezas__cabecera">
+      <h2 id="piezas-titulo">{vitrina.titulo}</h2>
+      <p class="bajada">{vitrina.bajada}</p>
+    </header>
+    <GrillaPiezas piezas={piezas} />
+    <a class="boton boton--secundario piezas__todo" href={vitrina.enlace.href}>{vitrina.enlace.texto}</a>
+  </div>
+</section>
+
+<style>
+  .piezas {
+    background: var(--fondo);
+    color: var(--texto);
+    padding-block: calc(var(--seccion) * 1.2);
+  }
+
+  .piezas__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-7);
+    margin-bottom: var(--space-7);
+  }
+
+  .piezas h2 {
+    font-size: var(--text-h1);
+  }
+
+  .piezas__todo {
+    margin-top: var(--space-7);
+  }
+</style>

@@ -1,0 +1,42 @@
+---
+// Marco de foto (o video) de las páginas de caso: recorta con una proporción fija, se destapa
+// al entrar en pantalla y, si va con parallax, la imagen se desliza más lento que la página.
+import Foto from '../Foto.astro';
+import type { Foto as TipoFoto } from '../../content';
+
+interface Props {
+  foto?: TipoFoto;
+  video?: { archivo: string; alt: string };
+  proporcion: string; // ej. '1 / 1.25'
+  foco?: string;
+  parallax?: boolean;
+  entero?: boolean; // sin parallax y sin el 30 % extra de alto: se ve el cuadro completo
+  sizes: string;
+  anchos?: number[];
+  class?: string;
+}
+
+const { foto, video, proporcion, foco, entero = false, parallax = !entero, sizes, anchos = [480, 800, 1200, 1600], class: clase } = Astro.props;
+const estilo = [`--recorte: ${proporcion}`, foco && `--foco: ${foco}`].filter(Boolean).join('; ');
+---
+
+<div class:list={['marco hide', { 'marco--entero': entero }, clase]} data-reveal="imagen" data-parallax={parallax ? '' : undefined} style={estilo}>
+  <div class="parallax">
+    {video ? (
+      // Se carga recién al acercarse (motion.ts le pone el src) y corre lento, sin sonido.
+      <video
+        data-src={`/videos/${video.archivo}.mp4`}
+        poster={`/videos/${video.archivo}.jpg`}
+        aria-label={video.alt}
+        muted
+        loop
+        playsinline
+        preload="none"
+        data-video-caso
+      ></video>
+    ) : (
+      foto && <Foto foto={foto} proporcion={proporcion} sizes={sizes} anchos={anchos} />
+    )}
+  </div>
+  <slot />
+</div>

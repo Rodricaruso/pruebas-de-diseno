@@ -1,0 +1,68 @@
+{
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:ruta*",
+      "has": [
+        {
+          "type": "host",
+          "value": "vulcan-web-eosin.vercel.app"
+        }
+      ],
+      "destination": "https://www.vulcan-joyas.com.ar/:ruta*",
+      "permanent": true
+    },
+    {
+      "source": "/catalogo/corteza",
+      "destination": "/colecciones/banda",
+      "permanent": true
+    },
+    {
+      "source": "/catalogo/ceniza",
+      "destination": "/colecciones/banda",
+      "permanent": true
+    },
+    {
+      "source": "/catalogo/rocio",
+      "destination": "/colecciones/banda",
+      "permanent": true
+    },
+    {
+      "source": "/catalogo/umbral-dorado",
+      "destination": "/catalogo/umbral",
+      "permanent": true
+    },
+    {
+      "source": "/catalogo/golpe",
+      "destination": "/catalogo/fragua",
+      "permanent": true
+    },
+    {
+      "source": "/catalogo/faro",
+      "destination": "/catalogo",
+      "permanent": true
+    },
+    {
+      "source": "/catalogo/egida",
+      "destination": "/catalogo",
+      "permanent": true
+    }
+  ]
+}

@@ -1,0 +1,333 @@
+---
+// Acto 2: silencio después del pico. Fondo cera. Tres pasos del caso del escudo, de la
+// referencia al metal. Cada frase y cada foto aparecen como tinta que se absorbe en tela:
+// manchas irregulares que se completan a medida que entran en pantalla.
+// Los pasos alternan lados (texto | fotos, fotos | texto) para que no sea una pila.
+// Detrás, el sello de Vulcan gigante en relieve seco.
+import { frases } from '../../content';
+import Foto from '../Foto.astro';
+import Sello from '../Sello.astro';
+
+// Un filtro por pieza que se entinta (texto y fotos), cada uno con su propia trama.
+let total = 0;
+const pasos = frases.map((paso) => ({
+  ...paso,
+  tinta: total++,
+  fotos: paso.fotos.map((f) => ({ ...f, tinta: total++ })),
+}));
+---
+
+<section class="frases tema-claro" aria-label="Cómo trabajamos" data-frases>
+  <div class="frases__sello" aria-hidden="true">
+    <Sello id="sello-frases" estado="relieve" />
+  </div>
+
+  <svg class="frases__filtros" aria-hidden="true" focusable="false">
+    {Array.from({ length: total }, (_, i) => (
+      <filter id={`tinta-${i}`} x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
+        <!-- Trama de tela: manchas alargadas en horizontal, como fibras. -->
+        <feTurbulence type="fractalNoise" baseFrequency="0.014 0.05" numOctaves="4" seed={11 + i * 7} result="trama" />
+        <feColorMatrix in="trama" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="manchas" />
+        <feComponentTransfer in="manchas" result="mascara">
+          <feFuncA type="linear" slope="7" intercept="-7" data-umbral />
+        </feComponentTransfer>
+        <feComposite in="SourceGraphic" in2="mascara" operator="in" result="tinta" />
+        <feGaussianBlur in="tinta" stdDeviation="2" data-corrido />
+      </filter>
+    ))}
+  </svg>
+
+  <ol class="contenedor frases__pasos">
+    {pasos.map((paso, i) => (
+      <li class:list={['frases__paso', { 'frases__paso--espejo': i % 2 === 0 }]} data-paso>
+        <p class="frases__frase" style={`--tinta: url(#tinta-${paso.tinta})`} data-tinta={paso.tinta} data-turno="0">
+          {/* Una oración por línea en escritorio: se lee de un vistazo. */}
+          {paso.texto.split(/(?<=\.)\s+/).map((oracion) => <span class="frases__oracion">{oracion} </span>)}
+        </p>
+        <div class:list={['frases__fotos', `frases__fotos--${paso.fotos.length}`]}>
+          {paso.fotos.map((f, j) => (
+            <div class="frases__foto" style={`--tinta: url(#tinta-${f.tinta})`} data-tinta={f.tinta} data-turno={j + 1}>
+              <Foto foto={f.foto} proporcion={f.proporcion} sizes="(min-width: 768px) 24rem, 70vw" />
+            </div>
+          ))}
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .frases {
+    position: relative;
+    overflow: clip;
+    padding-block: var(--seccion);
+    background: var(--color-text);
+    color: var(--color-bg);
+    --sello-papel: var(--color-text);
+  }
+
+  .frases__sello {
+    position: absolute;
+    right: -14vmin;
+    top: 50%;
+    width: 82vmin;
+    translate: 0 -50%;
+    transform: rotate(calc(-12deg + var(--frases-p, 0) * 24deg));
+    pointer-events: none;
+  }
+
+  .frases__filtros {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .frases__pasos {
+    position: relative;
+    list-style: none;
+    margin-block: 0;
+    display: grid;
+    gap: clamp(4rem, 12vh, 9rem);
+  }
+
+  .frases__paso {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+  }
+
+  .frases__frase {
+    font-family: var(--font-display);
+    font-size: clamp(1.625rem, 0.9rem + 2.4vw, 3.25rem);
+    line-height: 1.15;
+    max-width: 22ch;
+    text-wrap: balance;
+  }
+
+  .frases__fotos {
+    display: grid;
+    width: min(100%, 30rem);
+  }
+
+  .frases__foto {
+    position: relative;
+  }
+
+  .frases__foto :global(.foto) {
+    box-shadow: 0 2px 4px rgb(29 6 5 / 0.1), 0 22px 44px -22px rgb(29 6 5 / 0.35);
+  }
+
+  /* Una foto: sola, a buen tamaño. */
+  .frases__fotos--1 .frases__foto {
+    width: 82%;
+  }
+
+  /* Dos fotos: la segunda se monta sobre una esquina de la primera. */
+  .frases__fotos--2 .frases__foto:nth-child(1) {
+    width: 56%;
+  }
+
+  .frases__fotos--2 .frases__foto:nth-child(2) {
+    width: 60%;
+    justify-self: end;
+    margin-top: -34%;
+    z-index: 1;
+  }
+
+  /* Pasos en espejo: la foto grande va a la derecha y la chica abajo a la izquierda. */
+  .frases__paso--espejo .frases__fotos--2 .frases__foto:nth-child(1) {
+    width: 64%;
+    justify-self: end;
+  }
+
+  .frases__paso--espejo .frases__fotos--2 .frases__foto:nth-child(2) {
+    width: 50%;
+    justify-self: start;
+    margin-top: -40%;
+  }
+
+  @media (min-width: 768px) {
+    .frases__paso {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-7);
+    }
+
+    .frases__oracion {
+      display: block;
+    }
+
+    .frases__fotos {
+      justify-self: end;
+    }
+
+    .frases__fotos--1 .frases__foto {
+      justify-self: end;
+    }
+
+    /* El segundo paso cambia de lado: fotos a la izquierda, texto a la derecha. */
+    .frases__paso:nth-child(2) .frases__frase {
+      order: 2;
+    }
+
+    .frases__paso:nth-child(2) .frases__fotos {
+      justify-self: start;
+    }
+  }
+
+  @media (max-width: 767px) {
+    /* Más compacta en celular: menos aire entre pasos y fotos un poco más chicas. */
+    .frases__pasos {
+      gap: var(--space-8);
+    }
+
+    .frases__paso {
+      gap: var(--space-5);
+    }
+
+    .frases__fotos {
+      width: min(86%, 30rem);
+    }
+
+    .frases__paso:nth-child(2) .frases__frase {
+      justify-self: end;
+      text-align: right;
+    }
+
+    .frases__fotos {
+      justify-self: center;
+    }
+
+    .frases__fotos--1 .frases__foto {
+      justify-self: end;
+    }
+
+    .frases__sello {
+      width: 110vmin;
+      right: -40vmin;
+    }
+  }
+
+  /* Con JS, cada pieza espera su turno; sin JS, todo se ve de entrada. */
+  /* Opacidad y no visibility: un elemento que pasa de hidden a visible, Chrome lo cuenta como
+     salto de diseño (CLS) aunque no se mueva. Con opacidad 0 la caja ya está y no salta nada. */
+  .frases.con-tinta [data-tinta] {
+    opacity: 0;
+  }
+
+  .frases.con-tinta [data-tinta].activa {
+    opacity: 1;
+    filter: var(--tinta);
+  }
+
+  /* Ya entintada: sin filtro, así el navegador no lo recalcula en cada scroll. */
+  .frases.con-tinta [data-tinta].entintada {
+    filter: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .frases.con-tinta [data-tinta].activa {
+      filter: none;
+    }
+  }
+
+  /* Celular: sin tinta ni nada atado al scroll. Cada pieza sube y aparece una sola vez al
+     entrar en pantalla (solo opacidad y transform: no traba ni hace saltar la página). */
+  .frases.simple [data-tinta] {
+    opacity: 0;
+    transform: translateY(1.25rem);
+    transition:
+      opacity 700ms var(--ease-out),
+      transform 700ms var(--ease-out);
+    transition-delay: calc(var(--turno, 0) * 120ms);
+  }
+
+  .frases.simple [data-tinta].visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .frases.simple [data-tinta] {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+  const seccion = document.querySelector<HTMLElement>('[data-frases]');
+  if (seccion) {
+    const piezas = Array.from(seccion.querySelectorAll<HTMLElement>('[data-tinta]'));
+    const umbrales = Array.from(seccion.querySelectorAll<SVGFEFuncAElement>('[data-umbral]'));
+    const corridos = Array.from(seccion.querySelectorAll<SVGFEGaussianBlurElement>('[data-corrido]'));
+    const reducido = matchMedia('(prefers-reduced-motion: reduce)');
+    let pendiente = false;
+
+    if (matchMedia('(max-width: 767px)').matches) {
+      // Celular: fundido simple con un observador, sin escuchar el scroll.
+      seccion.classList.add('simple');
+      piezas.forEach((pieza) => pieza.style.setProperty('--turno', pieza.dataset.turno ?? '0'));
+      const io = new IntersectionObserver(
+        (entradas) =>
+          entradas.forEach((e) => {
+            if (!e.isIntersecting) return;
+            e.target.classList.add('visible');
+            io.unobserve(e.target);
+          }),
+        { rootMargin: '0px 0px -12% 0px' },
+      );
+      piezas.forEach((pieza) => io.observe(pieza));
+    } else {
+      seccion.classList.add('con-tinta');
+
+      const ultimo = piezas.map(() => -1); // último avance pintado, para no repetir trabajo
+
+      const pintar = () => {
+        pendiente = false;
+        const h = innerHeight;
+        const r = seccion.getBoundingClientRect();
+        const p = clamp((h - r.top) / (r.height + h));
+        seccion.style.setProperty('--frases-p', p.toFixed(4));
+
+        // Primero se leen todas las posiciones y después se escribe: si se intercalan, el
+        // navegador recalcula el diseño una vez por pieza en cada cuadro.
+        const centros = piezas.map((pieza) => {
+          const b = pieza.getBoundingClientRect();
+          return b.top + b.height / 2;
+        });
+
+        piezas.forEach((pieza, k) => {
+          const i = Number(pieza.dataset.tinta);
+          const orden = Number(pieza.dataset.turno);
+          // Se mide por el centro de la pieza: empieza cuando el centro pasa el 90 % de la
+          // pantalla y se completa justo cuando llega al medio. Dentro de un paso, el texto
+          // arranca primero y cada foto un poco después, pero todas terminan centradas.
+          const inicio = 0.9 - orden * 0.08;
+          const entra = Math.round(clamp((h * inicio - centros[k]) / (h * (inicio - 0.5))) * 200) / 200;
+          if (entra === ultimo[k]) return;
+          ultimo[k] = entra;
+          const visible = entra > 0;
+          pieza.classList.toggle('activa', visible);
+          pieza.classList.toggle('entintada', entra >= 1);
+          pieza.style.opacity = reducido.matches ? String(entra) : '';
+          if (!visible || entra >= 1 || reducido.matches) return;
+          // Umbral de la trama: con entra = 0 no pasa tinta, con entra = 1 pasa toda.
+          umbrales[i].setAttribute('intercept', (-7 + 8.2 * entra).toFixed(3));
+          corridos[i].setAttribute('stdDeviation', (2.4 * (1 - entra) + 0.01).toFixed(2));
+        });
+      };
+
+      const pedir = () => {
+        if (!pendiente) {
+          pendiente = true;
+          requestAnimationFrame(pintar);
+        }
+      };
+      addEventListener('scroll', pedir, { passive: true });
+      addEventListener('resize', pedir);
+      addEventListener('load', pedir);
+      pintar();
+    }
+  }
+</script>

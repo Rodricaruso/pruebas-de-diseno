@@ -1,0 +1,541 @@
+---
+// Orden de trabajo de una pieza del catálogo: metal, precio, peso, uso, textura y talle (o cadena).
+// Hay un solo precio a la vista: el del metal elegido. Lo elegido se suma al mensaje de WhatsApp
+// y el metal queda en la URL (?metal=plata-925) para poder mandar el link directo.
+// La Orden de la home es otra: la de lo a medida.
+import { catalogo, sitio } from '../../content';
+import { texturas, talles, cadenas, cuidados, enPesos, enGramos, metalPorDefecto, slugMetal, tonoMetal, metalDeFoto, type Producto } from '../../data/productos';
+import { consultaPieza, interes } from '../../lib/whatsapp';
+
+interface Props {
+  pieza: Producto;
+}
+
+const { pieza } = Astro.props;
+const t = catalogo.ordenPieza;
+const ref = `web-pieza-${pieza.id}`;
+const defecto = metalPorDefecto(pieza);
+const llevaTalle = pieza.usos ? pieza.usos.some((u) => u.medida === 'talle') : pieza.tipo === 'anillo';
+const llevaCadena = pieza.usos ? pieza.usos.some((u) => u.medida === 'cadena') : pieza.tipo === 'dije';
+// Con usos, el talle o la cadena aparecen recién cuando el uso los pide.
+const medidaDe = (medida: 'talle' | 'cadena') => (pieza.usos ? pieza.usos.filter((u) => u.medida === medida).map((u) => u.id).join(' ') : 'siempre');
+
+const precioDe = (m: string) => (pieza.precios?.[m] ? enPesos(pieza.precios[m]) : t.consultar);
+const pesoDe = (m: string) => (pieza.pesos?.[m] ? enGramos(pieza.pesos[m]) : '');
+const fraseMetal = (m: string) => (m.startsWith('Enchapad') ? m.toLowerCase() : `en ${m.toLowerCase()}`);
+// Si no hay foto en ese metal, se dice en cuál están las que se ven.
+const notaFoto = (m: string) => {
+  const f = metalDeFoto(pieza, m);
+  return f && f !== m ? t.fotoEn.replace('{metal}', f.toLowerCase()) : '';
+};
+const metalesConCuidado = pieza.metales.filter((m) => cuidados[m]);
+const consulta = consultaPieza(pieza, [fraseMetal(defecto)]);
+---
+
+<form class="orden-pieza" data-orden-pieza={pieza.id} data-telefono={sitio.whatsapp} data-inicio={`Hola, ${interes(pieza)}`}>
+  <fieldset class="orden-pieza__campo">
+    <legend>{t.metal}</legend>
+    <div class="orden-pieza__metales">
+      {pieza.metales.map((m) => (
+        <label class="orden-pieza__metal">
+          <input
+            type="radio"
+            name="metal"
+            value={m}
+            checked={m === defecto}
+            data-slug={slugMetal(m)}
+            data-precio={precioDe(m)}
+            data-peso={pesoDe(m)}
+            data-foto={metalDeFoto(pieza, m)}
+            data-nota={notaFoto(m)}
+            data-tono={tonoMetal(m)}
+            data-frase={fraseMetal(m)}
+          />
+          <span class="orden-pieza__muestra" data-tono={tonoMetal(m)} aria-hidden="true"></span>
+          <span>{m}</span>
+        </label>
+      ))}
+    </div>
+    <p class="orden-pieza__nota-foto" data-nota-foto aria-live="polite" hidden={!notaFoto(defecto)}>{notaFoto(defecto)}</p>
+  </fieldset>
+
+  <div class="orden-pieza__valor">
+    <p class="orden-pieza__precio" data-precio-visible data-sin-precio={!pieza.precios?.[defecto] ? '' : undefined} aria-live="polite">{precioDe(defecto)}</p>
+    <p class="orden-pieza__peso" data-peso-visible hidden={!pesoDe(defecto)}>
+      {t.peso} <span data-peso-texto>{pesoDe(defecto)}</span>
+    </p>
+  </div>
+
+  {pieza.usos && (
+    <fieldset class="orden-pieza__campo">
+      <legend>{t.uso}</legend>
+      <div class="orden-pieza__opciones">
+        {pieza.usos.map((u) => (
+          <label class="orden-pieza__opcion">
+            <input type="radio" name="uso" value={u.id} data-frase={`como ${u.nombre.toLowerCase()}`} />
+            <span>{u.nombre}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )}
+
+  {pieza.texturas && (
+    <fieldset class="orden-pieza__campo">
+      <legend>{t.textura}</legend>
+      <div class="orden-pieza__opciones">
+        {pieza.texturas.map((id) => (
+          <label class="orden-pieza__opcion">
+            <input type="radio" name="textura" value={id} data-frase={`textura ${texturas[id].nombre.toLowerCase()}`} />
+            <span>{texturas[id].nombre}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )}
+
+  {llevaTalle && (
+    <div class="orden-pieza__campo" data-medida={medidaDe('talle')} hidden={!!pieza.usos}>
+      <div class="orden-pieza__rotulo">
+        <label for={`talle-${pieza.id}`}>{t.talle}</label>
+        <a href="/catalogo#talles">{t.guiaTalles}</a>
+      </div>
+      <select id={`talle-${pieza.id}`} name="talle">
+        <option value="">{t.noSe}</option>
+        {talles.map((x) => <option value={x.diametro} data-frase={`talle ${x.diametro} mm`}>{x.diametro} mm</option>)}
+      </select>
+    </div>
+  )}
+
+  {llevaCadena && (
+    <div class="orden-pieza__campo" data-medida={medidaDe('cadena')} hidden={!!pieza.usos}>
+      <label for={`cadena-${pieza.id}`}>{t.cadena}</label>
+      <select id={`cadena-${pieza.id}`} name="cadena">
+        <option value="">{t.noSe}</option>
+        {cadenas.map((c) => <option value={c.largo} data-frase={`cadena de ${c.largo}`}>{c.largo}</option>)}
+      </select>
+    </div>
+  )}
+
+  <a class="boton boton--principal orden-pieza__enviar" href={consulta} target="_blank" rel="noopener" data-ref={ref} data-orden-pieza-enviar>
+    Consultar por {pieza.nombre}
+  </a>
+  <p class="orden-pieza__ayuda">{t.ayuda}</p>
+</form>
+
+<div class="orden-info">
+  {metalesConCuidado.length > 0 && (
+    <details name={`info-${pieza.id}`}>
+      <summary>{t.cuidado}</summary>
+      {metalesConCuidado.map((m) => (
+        <p data-cuidado={slugMetal(m)} hidden={m !== defecto}>{cuidados[m]}</p>
+      ))}
+    </details>
+  )}
+  <details name={`info-${pieza.id}`}>
+    <summary>{t.envios}</summary>
+    <p>{t.enviosTexto}</p>
+  </details>
+</div>
+
+<!-- En el celular: precio y botón siempre a mano. -->
+<div class="barra-pieza" data-barra-pieza>
+  <span class="orden-pieza__muestra" data-tono={tonoMetal(defecto)} data-barra-muestra aria-hidden="true"></span>
+  <span class="barra-pieza__texto">
+    <span class="barra-pieza__metal" data-barra-metal>{defecto}</span>
+    <span class="barra-pieza__precio" data-barra-precio>{precioDe(defecto)}</span>
+  </span>
+  <a class="boton boton--principal barra-pieza__boton" href={consulta} target="_blank" rel="noopener" data-ref={`${ref}-barra`} data-barra-enviar>
+    Consultar
+  </a>
+</div>
+
+<style>
+  .orden-pieza__nota-foto {
+    margin-top: var(--space-2);
+    font-size: var(--text-small);
+  }
+
+  /* Papel sobre la forja, como la orden de la home. */
+  .orden-pieza {
+    --curva: cubic-bezier(0.43, 0.195, 0.02, 1);
+    width: 100%;
+    display: grid;
+    gap: var(--space-5);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background: var(--color-text);
+    color: var(--color-bg);
+    border-radius: var(--radius);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 60px -20px rgb(0 0 0 / 0.7);
+    --texto-suave: var(--color-text-muted-on-light);
+  }
+
+  .orden-pieza__campo {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .orden-pieza__campo[hidden] {
+    display: none;
+  }
+
+  .orden-pieza__campo legend,
+  .orden-pieza__campo > label,
+  .orden-pieza__rotulo label {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--texto-suave);
+  }
+
+  .orden-pieza__rotulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .orden-pieza__rotulo a {
+    font-size: var(--text-small);
+    color: var(--color-accent-on-light);
+  }
+
+  /* Metal: una muestra de color y el nombre. El precio está abajo, uno solo. */
+  .orden-pieza__metales {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .orden-pieza__metal {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--tactil);
+    padding-inline: var(--space-3);
+    border: 1px solid rgb(29 6 5 / 0.2);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.4s var(--curva), background-color 0.4s var(--curva);
+  }
+
+  .orden-pieza__metal input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .orden-pieza__metal:hover {
+    border-color: rgb(29 6 5 / 0.5);
+  }
+
+  .orden-pieza__metal:has(input:checked) {
+    border-color: var(--color-bg);
+    background: rgb(29 6 5 / 0.06);
+  }
+
+  .orden-pieza__metal:has(input:focus-visible) {
+    outline: 2px solid var(--color-accent-on-light);
+    outline-offset: 2px;
+  }
+
+  .orden-pieza__muestra {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  }
+
+  .orden-pieza__muestra[data-tono='dorado'] {
+    background: radial-gradient(circle at 32% 28%, #f6dfa4 0%, #c9974b 45%, #7d5524 100%);
+  }
+
+  .orden-pieza__muestra[data-tono='plateado'] {
+    background: radial-gradient(circle at 32% 28%, #ffffff 0%, #c4c6c8 45%, #6f7377 100%);
+  }
+
+  /* El precio: lo primero que se lee después de elegir el metal. */
+  .orden-pieza__valor {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-4);
+    border-block: 1px solid rgb(29 6 5 / 0.2);
+  }
+
+  .orden-pieza__precio {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+    line-height: 1.1;
+  }
+
+  /* Sin precio, "Consultanos" no se lee como un monto. */
+  .orden-pieza__precio[data-sin-precio] {
+    font-family: var(--font-body);
+    font-size: var(--text-lead);
+  }
+
+  .orden-pieza__peso {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--texto-suave);
+  }
+
+  .orden-pieza__opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .orden-pieza__opcion {
+    position: relative;
+  }
+
+  .orden-pieza__opcion input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .orden-pieza__opcion span {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tactil);
+    padding-inline: var(--space-4);
+    border: 1px solid rgb(29 6 5 / 0.24);
+    border-radius: var(--radius);
+    transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+  }
+
+  .orden-pieza__opcion:hover span {
+    border-color: var(--color-bg);
+  }
+
+  .orden-pieza__opcion input:checked + span {
+    background: var(--color-bg);
+    border-color: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  .orden-pieza__opcion input:focus-visible + span,
+  .orden-pieza select:focus-visible {
+    outline: 2px solid var(--color-accent-on-light);
+    outline-offset: 2px;
+  }
+
+  .orden-pieza select {
+    min-height: var(--tactil);
+    max-width: 16rem;
+    padding-inline: var(--space-3);
+    font: inherit;
+    color: var(--color-bg);
+    background: transparent;
+    border: 1px solid rgb(29 6 5 / 0.24);
+    border-radius: var(--radius);
+  }
+
+  .orden-pieza__enviar {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .orden-pieza__ayuda {
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--texto-suave);
+  }
+
+  /* Desplegables sobre la forja: uno abierto por vez (name compartido). */
+  .orden-info {
+    width: 100%;
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .orden-info details {
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+
+  .orden-info summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: var(--tactil);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .orden-info summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .orden-info summary::after {
+    content: '+';
+    font-family: var(--font-mono);
+    color: var(--color-text-muted);
+  }
+
+  .orden-info details[open] summary::after {
+    content: '−';
+  }
+
+  .orden-info p {
+    padding-bottom: var(--space-4);
+    color: var(--color-text-muted);
+    max-width: 52ch;
+  }
+
+  .orden-info p[hidden] {
+    display: none;
+  }
+
+  /* Barra del celular: fija abajo, en papel como la orden. */
+  .barra-pieza {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+    background: var(--color-text);
+    color: var(--color-bg);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.35);
+    transition: transform 0.4s cubic-bezier(0.43, 0.195, 0.02, 1), visibility 0.4s;
+  }
+
+  .barra-pieza[data-oculta] {
+    transform: translateY(110%);
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .barra-pieza {
+      transition: none;
+    }
+  }
+
+  .barra-pieza__texto {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .barra-pieza__metal {
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--color-text-muted-on-light);
+  }
+
+  .barra-pieza__precio {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  @media (min-width: 900px) {
+    .barra-pieza {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLFormElement>('[data-orden-pieza]').forEach((form) => {
+    const enviar = form.querySelector<HTMLAnchorElement>('[data-orden-pieza-enviar]');
+    const medidas = Array.from(form.querySelectorAll<HTMLElement>('[data-medida]'));
+    const metales = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="metal"]'));
+    const precio = form.querySelector<HTMLElement>('[data-precio-visible]');
+    const peso = form.querySelector<HTMLElement>('[data-peso-visible]');
+    const nota = form.querySelector<HTMLElement>('[data-nota-foto]');
+    const pesoTexto = form.querySelector<HTMLElement>('[data-peso-texto]');
+    // La info y la barra van después del form, en el mismo contenedor.
+    const raiz = form.parentElement ?? document;
+    const cuidados = Array.from(raiz.querySelectorAll<HTMLElement>('[data-cuidado]'));
+    const barraPrecio = raiz.querySelector<HTMLElement>('[data-barra-precio]');
+    const barraMetal = raiz.querySelector<HTMLElement>('[data-barra-metal]');
+    const barraMuestra = raiz.querySelector<HTMLElement>('[data-barra-muestra]');
+    const barraEnviar = raiz.querySelector<HTMLAnchorElement>('[data-barra-enviar]');
+
+    const fundir = (el: HTMLElement | null, texto: string) => {
+      if (!el || el.textContent === texto) return;
+      el.textContent = texto;
+      if (!quieto.matches) el.animate({ opacity: [0, 1] }, { duration: 400, easing: 'cubic-bezier(0.43, 0.195, 0.02, 1)' });
+    };
+
+    const mensaje = () => {
+      const uso = form.querySelector<HTMLInputElement>('input[name="uso"]:checked')?.value;
+      // Con usos, cada medida se ve solo si el uso elegido la pide.
+      medidas.forEach((m) => {
+        if (m.dataset.medida !== 'siempre') m.hidden = !uso || !m.dataset.medida!.split(' ').includes(uso);
+      });
+      const frases: string[] = [];
+      form.querySelectorAll<HTMLInputElement>('input:checked').forEach((i) => i.dataset.frase && frases.push(i.dataset.frase));
+      form.querySelectorAll<HTMLSelectElement>('select').forEach((s) => {
+        if (s.closest<HTMLElement>('[data-medida]')?.hidden) return;
+        const frase = s.selectedOptions[0]?.dataset.frase;
+        if (frase) frases.push(frase);
+      });
+      const href = `https://wa.me/${form.dataset.telefono}?text=${encodeURIComponent(`${form.dataset.inicio}${frases.length ? `: ${frases.join(', ')}` : ''}.`)}`;
+      if (enviar) enviar.href = href;
+      if (barraEnviar) barraEnviar.href = href;
+    };
+
+    const aplicarMetal = (radio: HTMLInputElement, desdeUsuario: boolean) => {
+      const d = radio.dataset;
+      fundir(precio, d.precio!);
+      precio?.toggleAttribute('data-sin-precio', !d.precio!.startsWith('$'));
+      fundir(barraPrecio, d.precio!);
+      if (barraMetal) barraMetal.textContent = radio.value;
+      if (barraMuestra) barraMuestra.dataset.tono = d.tono;
+      if (nota) {
+        nota.textContent = d.nota ?? '';
+        nota.hidden = !d.nota;
+      }
+      if (peso && pesoTexto) {
+        peso.hidden = !d.peso;
+        pesoTexto.textContent = d.peso ?? '';
+      }
+      cuidados.forEach((c) => (c.hidden = c.dataset.cuidado !== d.slug));
+      if (desdeUsuario) {
+        const url = new URL(location.href);
+        url.searchParams.set('metal', d.slug!);
+        history.replaceState(history.state, '', url);
+      }
+      document.dispatchEvent(new CustomEvent('metal-cambia', { detail: { foto: d.foto, desdeUsuario } }));
+    };
+
+    // ?metal=plata-925 abre con ese metal; si no existe, queda el de siempre.
+    const pedido = new URLSearchParams(location.search).get('metal')?.toLowerCase();
+    const inicial = metales.find((r) => r.dataset.slug === pedido);
+    if (inicial) {
+      inicial.checked = true;
+      aplicarMetal(inicial, false);
+    }
+    mensaje();
+
+    form.addEventListener('change', (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.name === 'metal') aplicarMetal(el, true);
+      mensaje();
+    });
+    form.addEventListener('submit', (e) => e.preventDefault());
+
+    // La barra del celular se esconde mientras la orden está en pantalla: no se repite el botón.
+    const barra = raiz.querySelector<HTMLElement>('[data-barra-pieza]');
+    if (barra) {
+      new IntersectionObserver(([e]) => barra.toggleAttribute('data-oculta', e.isIntersecting), { threshold: 0.15 }).observe(form);
+    }
+  });
+</script>

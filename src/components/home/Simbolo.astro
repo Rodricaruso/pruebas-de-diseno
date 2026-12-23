@@ -1,0 +1,423 @@
+---
+// "Grabá tu símbolo": el visitante pone sus iniciales, elige un dibujo o sube su logo y lo ve
+// en relieve sobre el sello, en el metal que quiera. La imagen no sale de su dispositivo.
+// Lo que arma sale escrito en el mensaje de WhatsApp.
+import { simbolo as t, sitio } from '../../content';
+import { enlaceConMensaje } from '../../lib/whatsapp';
+import { dibujos } from '../../lib/anillo/grabado';
+const formas = {
+  redondo: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18Z',
+  ovalado: 'M12 2c3.900 0 7 4.500 7 10s-3.100 10-7 10-7-4.500-7-10S8.100 2 12 2Z',
+  cuadrado: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z',
+  escudo: 'M4.500 3h15v8c0 5-3.500 8.500-7.500 11-4-2.500-7.500-6-7.500-11Z',
+} as Record<string, string>;
+---
+
+<section id="simbolo" class="simbolo" aria-labelledby="simbolo-titulo" data-simbolo data-anillo-zona data-bien={t.bien} data-mal={t.mal} data-mensaje={JSON.stringify(t.mensaje)} data-telefono={sitio.whatsapp}>
+  <div class="contenedor simbolo__grilla">
+    <header class="simbolo__cabecera">
+      <h2 id="simbolo-titulo">{t.titulo}</h2>
+      <p class="bajada">{t.bajada}</p>
+    </header>
+
+    <div class="simbolo__visor">
+      <canvas tabindex="0" role="img" aria-label={t.visor} data-simbolo-lienzo></canvas>
+      <p class="simbolo__pista"><span>{t.pista}</span> <button class="simbolo__frente" type="button" data-simbolo-frente>{t.frente}</button></p>
+      <noscript><p>{t.sinJs}</p></noscript>
+    </div>
+
+    <form class="simbolo__mesa" data-simbolo-form>
+      <div class="campo">
+        <label class="campo__nombre" for="simbolo-letras">{t.letras}</label>
+        <input id="simbolo-letras" name="letras" class="simbolo__letras" type="text" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder={t.ejemplo} />
+      </div>
+
+      <fieldset class="campo">
+        <legend class="campo__nombre">{t.dibujos}</legend>
+        <div class="simbolo__dibujos">
+          {Object.entries(dibujos).map(([id, d]) => (
+            <label class="ficha-op ficha-op--dibujo">
+              <input type="radio" name="dibujo" value={id} aria-label={d.nombre} />
+              <span><svg viewBox={d.caja.join(' ')} width="28" height="28" aria-hidden="true"><path d={d.path} fill="currentColor" fill-rule="evenodd" /></svg></span>
+            </label>
+          ))}
+          <label class="ficha-op ficha-op--subir">
+            <input type="file" accept="image/*" data-simbolo-archivo aria-describedby="simbolo-privado" />
+            <span>{t.subir}</span>
+          </label>
+        </div>
+        <p id="simbolo-privado" class="campo__nota" data-simbolo-aviso aria-live="polite">{t.privado}</p>
+      </fieldset>
+
+      <fieldset class="campo">
+        <legend class="campo__nombre">{t.forma}</legend>
+        <div class="simbolo__opciones">
+          {t.formas.map((f, i) => (
+            <label class="ficha-op">
+              <input type="radio" name="forma" value={f.id} checked={i === 0} />
+              <span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d={formas[f.id]} fill="none" stroke="currentColor" stroke-width="1.500" /></svg>{f.nombre}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset class="campo">
+        <legend class="campo__nombre">{t.metal}</legend>
+        <div class="simbolo__opciones">
+          {t.metales.map((m, i) => (
+            <label class="ficha-op">
+              <input type="radio" name="metal" value={m.id} data-nombre={m.nombre} checked={i === 0} />
+              <span><i class="muestra-metal" style={`--l: var(--${m.id}-pulido-luz); --m: var(--${m.id}-pulido-medio); --s: var(--${m.id}-pulido-sombra)`}></i>{m.nombre}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset class="campo">
+        <legend class="campo__nombre">{t.terminacion}</legend>
+        <div class="simbolo__opciones">
+          {t.terminaciones.map((x, i) => (
+            <label class="ficha-op"><input type="radio" name="terminacion" value={x} checked={i === 0} /><span>{x}</span></label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="simbolo__acciones">
+        <a class="boton boton--principal" href={enlaceConMensaje('Hola, quiero un anillo sello.')} target="_blank" rel="noopener" data-ref="web-simbolo" data-simbolo-enviar>{t.enviar}</a>
+        <button class="boton boton--secundario" type="button" data-simbolo-guardar>{t.guardar}</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+  .simbolo {
+    background: radial-gradient(48rem 38rem at 30% 55%, rgb(120 44 18 / 0.34), transparent 72%);
+    padding-block: calc(var(--seccion) * 1.2);
+  }
+
+  .simbolo__grilla {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .simbolo__cabecera {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .simbolo h2 {
+    font-size: clamp(2.5rem, 1.6rem + 4.2vw, 5.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .simbolo__visor {
+    position: relative;
+  }
+
+  .simbolo__visor canvas {
+    display: block;
+    width: 100%;
+    height: min(92vw, 52svh);
+  }
+
+  .simbolo__pista,
+  .campo__nota {
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  .simbolo__pista {
+    text-align: center;
+    margin-inline: auto;
+  }
+
+  .simbolo__frente {
+    min-height: var(--tactil);
+    padding: 0 var(--space-2);
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    cursor: pointer;
+  }
+
+  .simbolo__mesa {
+    display: grid;
+    gap: 1.125rem;
+    align-content: center;
+  }
+
+  .campo {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .campo__nombre {
+    padding: 0;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .simbolo__letras {
+    width: 100%;
+    max-width: 14rem;
+    padding: 0 0 var(--space-2);
+    border: 0;
+    border-bottom: 1px solid var(--color-border-strong);
+    border-radius: 0;
+    background: none;
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    line-height: 1.1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .simbolo__letras::placeholder {
+    color: rgb(242 233 223 / 0.36);
+  }
+
+  .simbolo__letras:focus {
+    outline: 0;
+    border-bottom: 2px solid var(--color-accent);
+    padding-bottom: calc(var(--space-2) - 1px);
+  }
+
+  .simbolo__opciones {
+    gap: 6px;
+  }
+
+  .simbolo__dibujos,
+  .simbolo__opciones,
+  .simbolo__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .simbolo__acciones {
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+  }
+
+  .ficha-op {
+    position: relative;
+  }
+
+  .ficha-op input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .ficha-op > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--tactil);
+    padding-inline: var(--space-3);
+    font-size: 0.9375rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+  }
+
+  .ficha-op--dibujo > span {
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+  }
+
+  .ficha-op--subir > span {
+    min-height: 52px;
+    border-style: dashed;
+  }
+
+  .ficha-op:hover > span {
+    border-color: var(--color-accent);
+  }
+
+  .ficha-op input:checked + span,
+  .ficha-op--subir.puesta > span {
+    background: var(--color-text);
+    border-color: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .ficha-op input:focus-visible + span {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .muestra-metal {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, var(--l), var(--m) 45%, var(--s));
+  }
+
+  /* Celular: el anillo queda a la vista mientras se eligen las opciones de abajo. */
+  @media (max-width: 1023px) {
+    .simbolo__visor {
+      position: sticky;
+      top: 72px;
+      z-index: 2;
+      margin-inline: calc(var(--gutter) * -1);
+      background: linear-gradient(#240d0a 88%, rgb(36 13 10 / 0));
+      padding-bottom: var(--space-3);
+    }
+
+    .simbolo__visor canvas {
+      height: 34svh;
+    }
+
+    /* En el celular queda solo el botón, sobre la esquina del visor. */
+    .simbolo__pista span {
+      display: none;
+    }
+
+    .simbolo__pista {
+      position: absolute;
+      right: calc(var(--gutter) - var(--space-2));
+      bottom: var(--space-2);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .simbolo__grilla {
+      grid-template-columns: 7fr 5fr;
+      grid-template-rows: auto 1fr;
+      gap: var(--space-5) var(--space-7);
+    }
+
+    .simbolo__cabecera {
+      grid-column: 1 / -1;
+      grid-template-columns: 7fr 5fr;
+      gap: var(--space-7);
+      align-items: end;
+    }
+
+    .simbolo__visor canvas {
+      height: min(68svh, 44rem);
+    }
+  }
+</style>
+
+<script>
+  import { crearAnillo, type Metal } from '../../lib/anillo/motor';
+  import type { Forma } from '../../lib/anillo/geometria';
+  import { desdeImagen, type IdDibujo, type Simbolo } from '../../lib/anillo/grabado';
+
+  const seccion = document.querySelector<HTMLElement>('[data-simbolo]');
+  const lienzo = seccion?.querySelector<HTMLCanvasElement>('[data-simbolo-lienzo]');
+  const form = seccion?.querySelector<HTMLFormElement>('[data-simbolo-form]');
+  if (seccion && lienzo && form) {
+    const letras = form.querySelector<HTMLInputElement>('[name=letras]')!;
+    const archivo = form.querySelector<HTMLInputElement>('[data-simbolo-archivo]')!;
+    const aviso = form.querySelector<HTMLElement>('[data-simbolo-aviso]')!;
+    const avisoBase = aviso.textContent!;
+    const subir = archivo.closest('.ficha-op')!;
+    const enviar = form.querySelector<HTMLAnchorElement>('[data-simbolo-enviar]')!;
+    const frases: Record<string, string> = JSON.parse(seccion.dataset.mensaje!);
+    const guardar = form.querySelector<HTMLButtonElement>('[data-simbolo-guardar]')!;
+    const dibujosOp = [...form.querySelectorAll<HTMLInputElement>('[name=dibujo]')];
+    let anillo: ReturnType<typeof crearAnillo>;
+    let simbolo: Simbolo = { tipo: 'letras', texto: letras.placeholder };
+    let detalle = frases.nada;
+
+    const elegido = (n: string) => form.querySelector<HTMLInputElement>(`[name=${n}]:checked`);
+    const grabar = (s: Simbolo) => {
+      simbolo = s;
+      anillo?.ajustar({ simbolo });
+      anillo?.frente();
+    };
+    const soloEste = (cual: 'letras' | 'dibujo' | 'imagen') => {
+      if (cual !== 'letras') letras.value = '';
+      if (cual !== 'dibujo') dibujosOp.forEach((d) => (d.checked = false));
+      subir.classList.toggle('puesta', cual === 'imagen');
+      if (cual !== 'imagen') aviso.textContent = avisoBase;
+    };
+
+    // El visor se crea al acercarse: no compite con la portada.
+    new IntersectionObserver((entradas, io) => {
+      if (!entradas.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      void document.fonts.load('300px Marcellus', 'ABC').then(() => {
+        anillo = crearAnillo(lienzo, { forma: elegido('forma')!.value as Forma, metal: elegido('metal')!.value as Metal, simbolo, pose: [1.16, 0.28, -0.06], escala: 0.94, centrar: true, arrastrable: true, vaiven: 0.13 });
+        if (!anillo) seccion.classList.add('sin-3d');
+      });
+    }, { rootMargin: '600px' }).observe(seccion);
+
+    letras.addEventListener('input', () => {
+      soloEste('letras');
+      const texto = letras.value.trim().toUpperCase();
+      detalle = texto ? (texto.length === 1 ? frases.letra : frases.letras).replace('{valor}', () => texto) : frases.nada;
+      grabar({ tipo: 'letras', texto: texto || letras.placeholder });
+    });
+    archivo.addEventListener('change', async () => {
+      const f = archivo.files?.[0];
+      archivo.value = '';
+      if (!f) return;
+      try {
+        const s = await desdeImagen(f);
+        soloEste('imagen');
+        detalle = frases.imagen;
+        aviso.textContent = seccion.dataset.bien ?? '';
+        grabar(s);
+        redactar();
+      } catch {
+        aviso.textContent = seccion.dataset.mal ?? '';
+      }
+    });
+    form.addEventListener('change', (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.name === 'dibujo') {
+        soloEste('dibujo');
+        detalle = frases.dibujo.replace('{valor}', el.getAttribute('aria-label')!);
+        grabar({ tipo: 'dibujo', id: el.value as IdDibujo });
+      } else if (el.name === 'forma') {
+        anillo?.ajustar({ forma: el.value as Forma });
+        anillo?.frente();
+      }
+      else if (el.name === 'metal') anillo?.ajustar({ metal: el.value as Metal });
+      else if (el.name === 'terminacion') anillo?.ajustar({ mate: el.value === 'Esmerilado' });
+    });
+    seccion.querySelector('[data-simbolo-frente]')?.addEventListener('click', () => anillo?.frente());
+    form.addEventListener('submit', (e) => e.preventDefault());
+
+    // El enlace queda siempre al día con lo que se ve en el sello.
+    const redactar = () => {
+      const texto = frases.base
+        .replace('{forma}', elegido('forma')!.value)
+        .replace('{metal}', elegido('metal')!.dataset.nombre!.toLowerCase())
+        .replace('{terminacion}', elegido('terminacion')!.value.toLowerCase());
+      enviar.href = `https://wa.me/${seccion.dataset.telefono}?text=${encodeURIComponent(texto + detalle)}`;
+    };
+    form.addEventListener('input', redactar);
+    form.addEventListener('change', redactar);
+    redactar();
+    guardar.addEventListener('click', async () => {
+      const blob = await anillo?.foto();
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'mi-sello-vulcan.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
+  }
+</script>

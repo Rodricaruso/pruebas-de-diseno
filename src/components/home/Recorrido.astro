@@ -1,0 +1,1130 @@
+---
+// Acto 5: el proceso, "Del 3D al metal". Una tira horizontal de tarjetas, una por paso.
+// Al pasar el mouse la tarjeta se vuelve bronce, aparece la foto de la etapa difuminada y
+// teñida, y un círculo de luz sigue al puntero mostrando la foto más nítida (como el anillo de
+// la página del taller). Al hacer clic se abre un panel lateral con la foto grande y el texto.
+// Celular: sin hover ni efecto al tocar; deslizar con encastre, puntos de posición, panel que sube desde abajo y se cierra
+// deslizándolo, con la × o con el botón atrás.
+// Los datos están en src/content.ts (recorrido); los colores, en los tokens de .proc (abajo).
+import { recorrido } from '../../content';
+import Foto from '../Foto.astro';
+
+const romanos = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const flecha = 'M0 7 H34 M27 1 L34 7 L27 13';
+---
+
+<section id="proceso" class="proc" aria-labelledby="proc-titulo" data-proc>
+  <div class="contenedor">
+    <h2 id="proc-titulo" class="proc__titulo" data-proc-revela>
+      <span class="proc__t1">{recorrido.titulo[0]}</span>
+      <span class="proc__t2">{recorrido.titulo[1]}</span>
+    </h2>
+  </div>
+
+  <div class="proc__carrusel">
+    <button class="proc__nav proc__nav--ant" type="button" aria-label="Anterior" data-proc-ant>
+      <svg viewBox="0 0 36 14" aria-hidden="true"><path d={flecha} transform="matrix(-1 0 0 1 36 0)" /></svg>
+    </button>
+
+    <div class="proc__vista" tabindex="0" role="region" aria-label="Pasos del proceso. Usá las flechas para recorrerlos." data-proc-vista>
+      <ol class="proc__pista">
+        {recorrido.pasos.map((paso, i) => (
+          <li class="proc__item" style={`--d: ${Math.min(i, 3) * 150}ms`} data-proc-item>
+            <button class="tarjeta" type="button" aria-haspopup="dialog" aria-controls="proc-panel" data-proc-tarjeta={i}>
+              <span class="tarjeta__foto" aria-hidden="true">
+                <Foto foto={{ ...paso.foto, alt: '' }} proporcion="auto" sizes="320px" anchos={[400, 640]} />
+              </span>
+              <span class="tarjeta__burbuja" aria-hidden="true" data-burbuja></span>
+              <span class="tarjeta__foto tarjeta__foto--nitida" aria-hidden="true" data-nitida>
+                <Foto foto={{ ...paso.foto, alt: '' }} proporcion="auto" sizes="320px" anchos={[400, 640]} />
+              </span>
+
+              <span class="tarjeta__num" aria-hidden="true">{romanos[i]}</span>
+              <span class="tarjeta__titulo">
+                <span class="tarjeta__l1">{paso.titulo[0]}</span>
+                {paso.titulo[1] && <span class="tarjeta__l2">{paso.titulo[1]}</span>}
+              </span>
+
+              <span class="tarjeta__flecha" aria-hidden="true">
+                <svg class="tarjeta__f1" viewBox="0 0 36 14"><path d={flecha} /></svg>
+                <svg class="tarjeta__f2" viewBox="0 0 36 14"><path d={flecha} /></svg>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <button class="proc__nav proc__nav--sig" type="button" aria-label="Siguiente" data-proc-sig>
+      <svg viewBox="0 0 36 14" aria-hidden="true"><path d={flecha} /></svg>
+    </button>
+  </div>
+
+  <div class="contenedor proc__pie">
+    <ol class="proc__puntos" aria-hidden="true">
+      {recorrido.pasos.map((_, i) => <li class:list={['proc__punto', { activo: i === 0 }]} data-punto></li>)}
+    </ol>
+    <a class="proc__enlace" href={recorrido.enlace.href}>{recorrido.enlace.texto} <span aria-hidden="true">→</span></a>
+  </div>
+
+  <!-- Panel de detalle: uno solo, muestra el paso elegido. -->
+  <div class="panel" id="proc-panel" hidden data-panel>
+    <div class="panel__fondo" data-panel-fondo></div>
+    <div class="panel__hoja" role="dialog" aria-modal="true" tabindex="-1" data-panel-hoja>
+      <button class="panel__cerrar" type="button" aria-label="Cerrar" data-panel-cerrar>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2 L14 14 M14 2 L2 14" /></svg>
+      </button>
+      {recorrido.pasos.map((paso, i) => (
+        <article class="panel__paso" hidden data-panel-paso={i}>
+          <header class="panel__col">
+            <span class="panel__num" aria-hidden="true">{romanos[i]}</span>
+            <h3 id={`proc-panel-t${i}`} class="panel__titulo">{paso.titulo.join('\n')}</h3>
+          </header>
+          <div class="panel__cuerpo">
+            <figure class="panel__figura">
+              <Foto foto={paso.foto} proporcion="auto" sizes="(min-width: 960px) 800px, 100vw" anchos={[480, 800, 1200, 1600]} />
+            </figure>
+            <div class="panel__contenido">
+              <p class="panel__texto">{paso.texto}</p>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ---------------------------------------------------------------- tokens -- */
+  /* El panel se muta al final del body: los tokens van en los dos. */
+  .proc,
+  .panel {
+    --p-bg: var(--forja); /* fondo de la sección */
+    --p-card: var(--fragua); /* tarjeta en reposo */
+    --p-accent: var(--bronce); /* hover de tarjeta y columna del panel */
+    --p-bubble: var(--bronce-claro); /* luz que sigue al mouse */
+    --p-text: var(--cera); /* primera línea del título */
+    --p-muted: var(--color-text-muted); /* segunda línea */
+    --p-panel: var(--cera); /* cuerpo del panel */
+    --p-ink: var(--forja); /* texto sobre bronce y sobre el panel */
+    --ease-panel: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .proc {
+    /* Margen del contenido: la primera tarjeta queda alineada con el título. */
+    --margen: calc(max(0px, (100% - var(--ancho-max)) / 2) + var(--gutter));
+    --ancho: 320px;
+    --alto: 460px;
+    --relleno: 36px;
+    --separacion: 13px;
+
+    position: relative;
+    padding-block: var(--seccion);
+    color: var(--p-text);
+    overflow-x: clip;
+  }
+
+  @media (max-width: 959px) {
+    .proc {
+      --ancho: 280px;
+      --alto: 372px;
+      --relleno: 30px;
+    }
+  }
+
+  /* --------------------------------------------------------------- título -- */
+  .proc__titulo {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4.5rem);
+    line-height: 1.05;
+    margin-bottom: var(--space-7);
+  }
+
+  .proc__t1 {
+    display: block;
+    color: var(--p-text);
+  }
+
+  .proc__t2 {
+    display: block;
+    color: var(--p-accent);
+  }
+
+  /* ------------------------------------------------------------- carrusel -- */
+  .proc__carrusel {
+    position: relative;
+  }
+
+  .proc__vista {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-left: var(--margen);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .proc__vista::-webkit-scrollbar {
+    display: none;
+  }
+
+  .proc__vista:focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: -2px;
+  }
+
+  .proc__pista {
+    display: flex;
+    gap: var(--separacion);
+    width: max-content;
+    margin: 0;
+    padding: 0 var(--gutter) 0 var(--margen);
+    list-style: none;
+  }
+
+  .proc__item {
+    flex: none;
+  }
+
+  /* Botones redondos a los costados, solo en escritorio. */
+  .proc__nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin-top: -32px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--p-bg);
+    color: var(--p-text);
+    cursor: pointer;
+    transform-origin: 50% 0;
+    transition: transform 200ms ease, opacity 200ms ease;
+  }
+
+  .proc__nav svg {
+    width: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .proc__nav--ant {
+    left: max(var(--space-3), calc(var(--margen) - 32px));
+  }
+
+  .proc__nav--sig {
+    right: var(--gutter);
+  }
+
+  .proc__nav:hover {
+    transform: scale(1.3);
+  }
+
+  .proc__nav:active {
+    opacity: 0.5;
+  }
+
+  .proc__nav:disabled {
+    opacity: 0.25;
+    cursor: default;
+    transform: none;
+  }
+
+  .proc__nav:focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 959px) {
+    .proc__nav {
+      visibility: hidden;
+    }
+  }
+
+  /* -------------------------------------------------------------- tarjeta -- */
+  .tarjeta {
+    position: relative;
+    isolation: isolate;
+    /* flex: un <button> centra su contenido en vertical; el título va arriba. */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    width: var(--ancho);
+    height: var(--alto);
+    padding: var(--relleno);
+    border: 0;
+    border-radius: 15px;
+    overflow: hidden;
+    background: var(--p-card);
+    color: var(--p-text);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .tarjeta:focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 3px;
+  }
+
+  /* La foto de la etapa: difuminada y teñida de bronce (se multiplica sobre el fondo). */
+  .tarjeta__foto {
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    opacity: 0;
+    mix-blend-mode: multiply;
+    transition: opacity 400ms ease-in-out;
+    pointer-events: none;
+  }
+
+  .tarjeta__foto :global(img) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    border-radius: 0;
+    filter: grayscale(1) contrast(1.15) blur(7px);
+    transform: scale(1.12);
+  }
+
+  /* La misma foto, nítida, solo dentro del círculo de luz que sigue al mouse. */
+  .tarjeta__foto--nitida {
+    z-index: -1;
+    -webkit-mask-image: radial-gradient(circle 160px at var(--mx, 50%) var(--my, 50%), #000 35%, transparent 100%);
+    mask-image: radial-gradient(circle 160px at var(--mx, 50%) var(--my, 50%), #000 35%, transparent 100%);
+  }
+
+  .tarjeta__foto--nitida :global(img) {
+    filter: grayscale(1) contrast(1.15);
+  }
+
+  .tarjeta__burbuja {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -2;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: var(--p-bubble);
+    opacity: 0;
+    scale: 0;
+    transition:
+      opacity 400ms ease-in-out,
+      scale 400ms ease-in-out;
+    pointer-events: none;
+  }
+
+  .tarjeta__num {
+    display: block;
+    margin-bottom: var(--space-3);
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    line-height: 1;
+    color: var(--p-accent);
+    transition: color 200ms;
+  }
+
+  .tarjeta__titulo {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 36px;
+  }
+
+  .tarjeta__l1 {
+    display: block;
+    color: var(--p-text);
+    transition: color 200ms;
+  }
+
+  .tarjeta__l2 {
+    display: block;
+    color: var(--p-muted);
+    transition: color 200ms;
+  }
+
+  .tarjeta__flecha {
+    position: absolute;
+    left: 40px;
+    bottom: 40px;
+    width: 36px;
+    height: 14px;
+    color: var(--p-text);
+    transition: color 200ms;
+  }
+
+  .tarjeta__flecha svg {
+    position: absolute;
+    inset: 0;
+    width: 36px;
+    height: 14px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  /* La flecha original vuelve con 300 ms de demora al sacar el mouse. */
+  .tarjeta__f1 {
+    transition:
+      transform 300ms ease-in-out 300ms,
+      opacity 300ms ease-in-out 300ms;
+  }
+
+  .tarjeta__f2 {
+    opacity: 0;
+    transform-origin: 0 50%;
+  }
+
+  @media (max-width: 959px) {
+    .tarjeta__flecha {
+      left: var(--relleno);
+      bottom: var(--relleno);
+    }
+  }
+
+  /* Hover: solo con mouse, así no queda "pegado" en pantallas táctiles. */
+  @media (hover: hover) and (pointer: fine) {
+    .tarjeta {
+      transition: background-color 400ms ease-in-out;
+    }
+
+    .tarjeta:hover {
+      background-color: var(--p-accent);
+    }
+
+    .tarjeta:hover .tarjeta__foto {
+      opacity: 0.32;
+    }
+
+    .tarjeta:hover .tarjeta__foto--nitida {
+      opacity: 0.55;
+    }
+
+    .tarjeta:hover .tarjeta__burbuja {
+      opacity: 1;
+      scale: 1;
+    }
+
+    .tarjeta:hover .tarjeta__l1,
+    .tarjeta:hover .tarjeta__l2,
+    .tarjeta:hover .tarjeta__num,
+    .tarjeta:hover .tarjeta__flecha {
+      color: var(--p-ink);
+    }
+
+    .tarjeta:hover .tarjeta__f1 {
+      transform: translateX(200%);
+      opacity: 0;
+      transition-delay: 0ms;
+    }
+
+    .tarjeta:hover .tarjeta__f2 {
+      animation: entra-flecha 400ms ease-in-out forwards;
+    }
+  }
+
+  @keyframes entra-flecha {
+    from {
+      transform: translateX(-100%) scaleX(1.5);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0) scaleX(1.5);
+      opacity: 1;
+    }
+  }
+
+  /* Táctil: sin efecto al tocar (molestaba al deslizar). La tarjeta abre el panel y listo. */
+  @media (hover: none), (pointer: coarse) {
+    /* Sin mouse no hay hover: la foto se ve siempre, nítida y sin mezcla (más liviano), con un
+       degradé bordó arriba y abajo para que el título y la flecha se lean. */
+    .tarjeta__foto {
+      opacity: 1;
+      mix-blend-mode: normal;
+    }
+
+    .tarjeta__foto :global(img) {
+      filter: none;
+      transform: none;
+    }
+
+    .tarjeta::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background: linear-gradient(to bottom, rgb(42 16 12 / 0.92) 0%, rgb(42 16 12 / 0.5) 34%, rgb(42 16 12 / 0.1) 58%, rgb(42 16 12 / 0.75) 100%);
+      transition: opacity 150ms ease;
+    }
+
+    .tarjeta__l1,
+    .tarjeta__l2 {
+      text-shadow: 0 1px 12px rgb(29 6 5 / 0.6);
+    }
+
+    .tarjeta__burbuja,
+    .tarjeta__foto--nitida {
+      display: none;
+    }
+  }
+
+  /* ------------------------------------------------------------------ pie -- */
+  .proc__pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+  }
+
+  .proc__puntos {
+    display: none;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .proc__punto {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-border-strong);
+    transition:
+      background-color 200ms,
+      width 200ms;
+  }
+
+  .proc__punto.activo {
+    width: 18px;
+    border-radius: 3px;
+    background: var(--p-accent);
+  }
+
+  .proc__enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tactil);
+    color: var(--p-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  @media (max-width: 767px) {
+    .proc__vista {
+      scroll-snap-type: x mandatory;
+    }
+
+    .proc__item {
+      scroll-snap-align: start;
+    }
+
+    .proc__puntos {
+      display: flex;
+    }
+  }
+
+  /* --------------------------------------------------------- entrada (JS) -- */
+  .proc.con-js [data-proc-revela],
+  .proc.con-js .proc__item {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+
+  .proc.visto [data-proc-revela],
+  .proc.visto .proc__item {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 600ms ease-in-out,
+      transform 600ms ease-in-out;
+    transition-delay: var(--d, 0ms);
+  }
+
+  /* ---------------------------------------------------------------- panel -- */
+  .panel {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+  }
+
+  .panel[hidden] {
+    display: none;
+  }
+
+  .panel__fondo {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.8);
+    opacity: 0;
+    transition: opacity 1000ms ease-in-out;
+  }
+
+  .panel.abierto .panel__fondo {
+    opacity: 1;
+  }
+
+  .panel__hoja {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(1158px, 100%);
+    height: 100dvh;
+    outline: none;
+  }
+
+  .panel__cerrar {
+    position: absolute;
+    top: max(24px, env(safe-area-inset-top));
+    right: 24px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--p-accent);
+    color: var(--p-ink);
+    cursor: pointer;
+  }
+
+  .panel__cerrar svg {
+    width: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+
+  .panel__cerrar:focus-visible {
+    outline: 2px solid var(--p-text);
+    outline-offset: 3px;
+  }
+
+  .panel__paso {
+    height: 100%;
+  }
+
+  .panel__col {
+    background: var(--p-accent);
+    color: var(--p-ink);
+  }
+
+  /* El número romano es el sello de cada paso: grande, como grabado en la columna. */
+  .panel__num {
+    display: block;
+    margin-bottom: var(--space-5);
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 3.5rem + 5vw, 9rem);
+    line-height: 0.85;
+    letter-spacing: -0.01em;
+  }
+
+  .panel__titulo {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2rem, 1.4rem + 1.6vw, 2.75rem);
+    line-height: 1.1;
+    white-space: pre-wrap;
+    color: var(--p-ink);
+  }
+
+  /* Cuerpo: la foto de la etapa lo ocupa entero y el texto va encima, abajo. */
+  .panel__cuerpo {
+    position: relative;
+    overflow: hidden;
+    background: var(--p-bg);
+    color: var(--p-text);
+  }
+
+  .panel__figura {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+  }
+
+  .panel__figura :global(.foto) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    border-radius: 0;
+  }
+
+  /* Degradé bordó desde abajo: el texto se lee sobre cualquier foto sin taparla entera. */
+  .panel__cuerpo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to top, rgb(29 6 5 / 0.92) 0%, rgb(29 6 5 / 0.6) 28%, rgb(29 6 5 / 0) 60%);
+    pointer-events: none;
+  }
+
+  .panel__contenido {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    max-width: 620px;
+    padding: 60px;
+  }
+
+  .panel__texto {
+    font-size: 18px;
+    line-height: 36px;
+    color: var(--p-text);
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 0.55),
+      0 2px 24px rgb(29 6 5 / 0.9);
+  }
+
+  /* El texto del cuerpo sube con fundido, después de que entra el panel. */
+  .panel__contenido {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 400ms ease,
+      transform 400ms ease;
+  }
+
+  .panel.abierto .panel__contenido {
+    opacity: 1;
+    transform: none;
+    transition-delay: 500ms;
+  }
+
+  /* Escritorio: dos columnas; la de bronce entra un poco antes que el cuerpo. */
+  @media (min-width: 960px) {
+    .panel__paso {
+      display: grid;
+      grid-template-columns: 32% auto;
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    .panel__col {
+      padding: 190px 48px 100px;
+    }
+
+
+
+    .panel__col,
+    .panel__cuerpo {
+      transform: translateX(110vw);
+      transition: transform 1000ms var(--ease-panel);
+    }
+
+    .panel__cuerpo {
+      transition-delay: 120ms;
+    }
+
+    .panel.abierto .panel__col,
+    .panel.abierto .panel__cuerpo {
+      transform: none;
+    }
+
+    .panel.abierto .panel__col {
+      transition-delay: 0ms;
+    }
+  }
+
+  /* Tablet: el panel deja ver el fondo a la izquierda; cabecera arriba, cuerpo abajo. */
+  @media (min-width: 768px) and (max-width: 959px) {
+    .panel__hoja {
+      left: 282px;
+      width: auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      transform: translateX(100%);
+      transition: transform 1000ms var(--ease-panel);
+    }
+
+    .panel.abierto .panel__hoja {
+      transform: none;
+    }
+
+    .panel__paso {
+      height: auto;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel__col {
+      padding: 60px 48px;
+    }
+
+    .panel__cuerpo {
+      flex: 1;
+      min-height: 60vh;
+    }
+
+    .panel__contenido {
+      padding: 48px;
+    }
+  }
+
+  /* Celular: pantalla completa, sube desde abajo. */
+  /* En celular y tablet la × cae sobre la cabecera bronce: va en bordó para que se vea. */
+  @media (max-width: 959px) {
+    .panel__cerrar {
+      position: fixed;
+      background: var(--p-bg);
+      color: var(--p-text);
+    }
+  }
+
+  .panel__cerrar {
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+  }
+
+  @media (max-width: 767px) {
+    .panel__fondo {
+      transition-duration: 600ms;
+    }
+
+    .panel__hoja {
+      width: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      transform: translateY(100%);
+      transition: transform 600ms var(--ease-panel);
+    }
+
+    .panel.abierto .panel__hoja {
+      transform: none;
+    }
+
+    .panel__paso {
+      height: auto;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel__col {
+      padding: calc(136px + env(safe-area-inset-top)) 30px 40px;
+    }
+
+    .panel__titulo {
+      font-size: 32px;
+    }
+
+    .panel__cuerpo {
+      flex: 1;
+      min-height: 58vh;
+    }
+
+    .panel__contenido {
+      padding: 30px 30px calc(30px + env(safe-area-inset-bottom));
+    }
+
+    .panel__num {
+      font-size: 4.75rem;
+    }
+
+    .panel.abierto .panel__contenido {
+      transition-delay: 300ms;
+    }
+  }
+
+  /* ------------------------------------------------------ movimiento reducido -- */
+  @media (prefers-reduced-motion: reduce) {
+    .proc.visto [data-proc-revela],
+    .proc.visto .proc__item {
+      transition-delay: 0ms;
+    }
+
+    .tarjeta__burbuja,
+    .tarjeta__foto--nitida {
+      display: none;
+    }
+
+    .panel__fondo,
+    .panel__hoja,
+    .panel__col,
+    .panel__cuerpo,
+    .panel__contenido {
+      transition: opacity 200ms ease !important;
+      transform: none !important;
+    }
+
+    .panel__hoja {
+      opacity: 0;
+    }
+
+    .panel.abierto .panel__hoja {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  const seccion = document.querySelector<HTMLElement>('[data-proc]');
+  if (seccion) {
+    const vista = seccion.querySelector<HTMLElement>('[data-proc-vista]')!;
+    const ant = seccion.querySelector<HTMLButtonElement>('[data-proc-ant]')!;
+    const sig = seccion.querySelector<HTMLButtonElement>('[data-proc-sig]')!;
+    const tarjetas = Array.from(seccion.querySelectorAll<HTMLButtonElement>('[data-proc-tarjeta]'));
+    const puntos = Array.from(seccion.querySelectorAll<HTMLElement>('[data-punto]'));
+    const panel = seccion.querySelector<HTMLElement>('[data-panel]')!;
+    const fondo = panel.querySelector<HTMLElement>('[data-panel-fondo]')!;
+    const hoja = panel.querySelector<HTMLElement>('[data-panel-hoja]')!;
+    const cerrarBoton = panel.querySelector<HTMLButtonElement>('[data-panel-cerrar]')!;
+    const pasos = Array.from(panel.querySelectorAll<HTMLElement>('[data-panel-paso]'));
+    const reducido = matchMedia('(prefers-reduced-motion: reduce)');
+    const celular = matchMedia('(max-width: 767px)');
+
+    // Mueve el panel al final del body: así queda por encima de todo (barra incluida) y
+    // ningún ancestro con transform o clip lo encierra.
+    document.body.appendChild(panel);
+
+    // ------------------------------------------------------------- entrada --
+    seccion.classList.add('con-js');
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        seccion.classList.add('visto');
+        io.disconnect();
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(seccion);
+
+    // ------------------------------------------------------------ carrusel --
+    const paso = () => (tarjetas[0]?.offsetWidth ?? 320) + parseFloat(getComputedStyle(tarjetas[0].parentElement!.parentElement!).columnGap || '13');
+
+    const actualizarNav = () => {
+      const max = vista.scrollWidth - vista.clientWidth;
+      ant.disabled = vista.scrollLeft <= 2;
+      sig.disabled = vista.scrollLeft >= max - 2;
+    };
+    const mover = (dir: number) => vista.scrollBy({ left: dir * paso(), behavior: reducido.matches ? 'auto' : 'smooth' });
+
+    ant.addEventListener('click', () => mover(-1));
+    sig.addEventListener('click', () => mover(1));
+    vista.addEventListener('scroll', actualizarNav, { passive: true });
+    addEventListener('resize', actualizarNav);
+    actualizarNav();
+
+    vista.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      mover(e.key === 'ArrowRight' ? 1 : -1);
+    });
+
+    // Puntos de posición (celular): el activo es la primera tarjeta visible.
+    const visibles = new Set<number>();
+    const ioPuntos = new IntersectionObserver(
+      (entradas) => {
+        entradas.forEach((en) => {
+          const i = tarjetas.indexOf(en.target as HTMLButtonElement);
+          if (en.isIntersecting) visibles.add(i);
+          else visibles.delete(i);
+        });
+        // Al llegar al final, la última no llega a quedar primera: se marca igual.
+        const alFinal = vista.scrollLeft >= vista.scrollWidth - vista.clientWidth - 2;
+        const activo = alFinal ? tarjetas.length - 1 : Math.min(...visibles);
+        puntos.forEach((p, i) => p.classList.toggle('activo', i === activo));
+      },
+      { root: vista, threshold: 0.6 },
+    );
+    tarjetas.forEach((t) => ioPuntos.observe(t));
+
+    // ------------------------------------------------- luz que sigue al mouse --
+    tarjetas.forEach((t) => {
+      const burbuja = t.querySelector<HTMLElement>('[data-burbuja]')!;
+      const nitida = t.querySelector<HTMLElement>('[data-nitida]')!;
+      let cuadro = 0;
+      let x = 0;
+      let y = 0;
+      const ubicar = () => {
+        cuadro = 0;
+        burbuja.style.translate = `${x - 160}px ${y - 160}px`;
+        nitida.style.setProperty('--mx', `${x}px`);
+        nitida.style.setProperty('--my', `${y}px`);
+      };
+      const seguir = (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse') return;
+        const r = t.getBoundingClientRect();
+        x = e.clientX - r.left;
+        y = e.clientY - r.top;
+        if (e.type === 'pointerenter') ubicar(); // que no vuele desde la esquina
+        else if (!cuadro) cuadro = requestAnimationFrame(ubicar);
+      };
+      t.addEventListener('pointerenter', seguir);
+      t.addEventListener('pointermove', seguir);
+    });
+
+    // ------------------------------------------- toque vs. deslizamiento --
+    let inicioX = 0;
+    let movido = false;
+    vista.addEventListener('pointerdown', (e) => {
+      inicioX = e.clientX;
+      movido = false;
+    });
+    vista.addEventListener('pointermove', (e) => {
+      // Solo cuenta con el botón apretado o el dedo apoyado (pasar el mouse no es arrastrar).
+      if ((e.buttons || e.pointerType !== 'mouse') && Math.abs(e.clientX - inicioX) >= 10) movido = true;
+    });
+    // En celular el navegador toma el deslizamiento y cancela el puntero: también es arrastre.
+    vista.addEventListener('pointercancel', () => (movido = true));
+
+    tarjetas.forEach((t, i) =>
+      t.addEventListener('click', (e) => {
+        // Con teclado (Enter/Espacio) el clic llega con detail 0: abre directo.
+        if (e.detail === 0) {
+          abrir(i, t);
+          return;
+        }
+        if (movido) {
+          e.preventDefault();
+          movido = false;
+          return;
+        }
+        abrir(i, t);
+      }),
+    );
+
+    // --------------------------------------------------------------- panel --
+    let abierto = false;
+    let origen: HTMLElement | null = null;
+    let conHistoria = false;
+    let cierre = 0;
+
+    const bloquear = (si: boolean) => {
+      const html = document.documentElement;
+      if (si) {
+        const barra = innerWidth - html.clientWidth;
+        html.style.overflow = 'hidden';
+        if (barra > 0) html.style.paddingRight = `${barra}px`;
+      } else {
+        html.style.overflow = '';
+        html.style.paddingRight = '';
+      }
+    };
+
+    const abrir = (i: number, desde: HTMLElement) => {
+      if (abierto) return;
+      clearTimeout(cierre);
+      abierto = true;
+      origen = desde;
+      pasos.forEach((p, k) => (p.hidden = k !== i));
+      hoja.setAttribute('aria-labelledby', `proc-panel-t${i}`);
+      hoja.scrollTop = 0;
+      pasos[i].querySelector<HTMLElement>('.panel__cuerpo')?.scrollTo(0, 0);
+      panel.hidden = false;
+      bloquear(true);
+      void panel.offsetWidth; // que la transición arranque desde el estado cerrado
+      panel.classList.add('abierto');
+      cerrarBoton.focus({ preventScroll: true });
+      history.pushState({ procPanel: true }, '');
+      conHistoria = true;
+    };
+
+    const terminarCierre = () => {
+      if (abierto) return;
+      panel.hidden = true;
+      hoja.style.transform = '';
+      hoja.style.transition = '';
+      bloquear(false);
+      origen?.focus({ preventScroll: true });
+    };
+
+    const cerrar = () => {
+      if (!abierto) return;
+      abierto = false;
+      panel.classList.remove('abierto');
+      const espera = reducido.matches ? 250 : celular.matches ? 650 : 1150;
+      cierre = window.setTimeout(terminarCierre, espera);
+      if (conHistoria) {
+        conHistoria = false;
+        history.back();
+      }
+    };
+
+    fondo.addEventListener('click', cerrar);
+    cerrarBoton.addEventListener('click', cerrar);
+    addEventListener('popstate', () => {
+      if (!abierto) return;
+      conHistoria = false;
+      cerrar();
+    });
+
+    panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cerrar();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      // Foco atrapado dentro del panel.
+      const enfocables = Array.from(hoja.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])')).filter((el) => !el.closest('[hidden]'));
+      if (!enfocables.length) return;
+      const primero = enfocables[0];
+      const ultimo = enfocables[enfocables.length - 1];
+      if (e.shiftKey && document.activeElement === primero) {
+        e.preventDefault();
+        ultimo.focus();
+      } else if (!e.shiftKey && document.activeElement === ultimo) {
+        e.preventDefault();
+        primero.focus();
+      }
+    });
+
+    // Celular: deslizar hacia abajo para cerrar (solo con el panel arriba de todo).
+    let y0 = 0;
+    let t0 = 0;
+    let dy = 0;
+    let arrastrando = false;
+    hoja.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!celular.matches || reducido.matches) return;
+        y0 = e.touches[0].clientY;
+        t0 = e.timeStamp;
+        dy = 0;
+        arrastrando = false;
+      },
+      { passive: true },
+    );
+    hoja.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!celular.matches || reducido.matches || !abierto) return;
+        const d = e.touches[0].clientY - y0;
+        if (!arrastrando && (d <= 0 || hoja.scrollTop > 0)) return;
+        arrastrando = true;
+        e.preventDefault();
+        dy = Math.max(0, d);
+        hoja.style.transition = 'none';
+        hoja.style.transform = `translateY(${dy}px)`;
+      },
+      { passive: false },
+    );
+    hoja.addEventListener('touchend', (e) => {
+      if (!arrastrando) return;
+      arrastrando = false;
+      const velocidad = dy / Math.max(1, e.timeStamp - t0); // px/ms
+      hoja.style.transition = '';
+      hoja.style.transform = '';
+      if (dy > 120 || velocidad > 0.6) cerrar();
+    });
+  }
+</script>

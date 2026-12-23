@@ -1,0 +1,156 @@
+---
+// Laboratorio: conceptos en resina que esperan su primer pedido. Cada uno con su número.
+// Va en crema, de borde a borde, para que se lea como otra cosa que el catálogo (que es bordó).
+// Las fotos son en blanco y negro cálido: resina sobre la plancha del taller.
+import Foto from '../Foto.astro';
+import { hayFoto } from '../../lib/imagenes';
+import { catalogo } from '../../content';
+import { tipos, coleccionDe, nombreColeccion, type PiezaLaboratorio } from '../../data/productos';
+import { pedidoLaboratorio } from '../../lib/whatsapp';
+
+interface Props {
+  piezas: PiezaLaboratorio[];
+}
+
+const piezas = Astro.props.piezas.filter((p) => hayFoto(p.foto.archivo));
+const { laboratorio: textos } = catalogo;
+---
+
+{piezas.length > 0 && (
+  <section class="seccion tema-claro laboratorio" id="laboratorio" aria-labelledby="laboratorio-titulo">
+    <div class="contenedor">
+      <header class="cabecera-seccion">
+        <h2 id="laboratorio-titulo">{textos.titulo}</h2>
+        <p class="bajada">{textos.bajada}</p>
+      </header>
+      <ul class="laboratorio__grilla">
+        {piezas.map((p) => {
+          const coleccion = coleccionDe(p.coleccion);
+          return (
+            <li class="concepto">
+              <div class:list={['concepto__foto', { 'concepto__foto--doble': p.fotoMano }]}>
+                <Foto foto={p.foto} proporcion="4 / 5" sizes="(min-width: 720px) 30vw, (min-width: 640px) 45vw, 80vw" />
+                {p.fotoMano && <Foto foto={p.fotoMano} proporcion="4 / 5" class="concepto__mano" sizes="(min-width: 720px) 30vw, (min-width: 640px) 45vw, 80vw" />}
+                <span class="concepto__numero" aria-hidden="true">N.º {p.numero}</span>
+              </div>
+              <h3 class="concepto__nombre">{p.nombre}</h3>
+              <p class="concepto__dato">
+                {tipos[p.tipo].singular}
+                {coleccion && <> · <a href={`/colecciones/${coleccion.slug}`}>{nombreColeccion(coleccion)}</a></>}
+              </p>
+              <a class="boton boton--secundario concepto__boton" href={pedidoLaboratorio(p)} target="_blank" rel="noopener" data-ref={`web-laboratorio-${p.numero}`}>
+                {textos.quiero} {p.numero}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+)}
+
+<style>
+  .laboratorio {
+    padding-block: calc(var(--seccion) * 1.2);
+  }
+
+  .laboratorio__grilla {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-4);
+  }
+
+  @media (min-width: 720px) {
+    .laboratorio__grilla {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-7) var(--space-5);
+    }
+  }
+
+  .concepto {
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+    justify-items: start;
+  }
+
+  .concepto__foto {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius);
+    /* Punteado: todavía no es metal. */
+    border: 1px dashed var(--borde);
+    margin-bottom: var(--space-3);
+  }
+
+  .concepto__foto :global(.foto) {
+    border-radius: 0;
+  }
+
+  /* La foto en la mano aparece encima al pasar el mouse. */
+  .concepto__foto :global(.concepto__mano) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .concepto:hover .concepto__foto :global(.concepto__mano) {
+      opacity: 1;
+    }
+  }
+
+  .concepto__numero {
+    position: absolute;
+    z-index: 1;
+    top: var(--space-3);
+    left: var(--space-3);
+    padding: 0.2em 0.6em;
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    background: var(--texto);
+    color: var(--fondo);
+    border-radius: var(--radius);
+  }
+
+  .concepto__nombre {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+  }
+
+  .concepto__dato {
+    font-size: var(--text-small);
+    color: var(--texto-suave);
+  }
+
+  .concepto__dato a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  .concepto__dato a:hover {
+    color: var(--acento);
+  }
+
+  .concepto__boton {
+    margin-top: var(--space-3);
+  }
+
+  @media (max-width: 719px) {
+    .concepto__boton {
+      justify-self: stretch;
+      padding-inline: var(--space-2);
+    }
+
+    .concepto__nombre {
+      font-size: 1.25rem;
+    }
+  }
+</style>

@@ -1,0 +1,159 @@
+---
+// Las colecciones, en letra grande. Al señalar una, a la derecha aparece su foto.
+// En celular cada una lleva la suya. Se usa en /catalogo y al pie de cada colección (las otras).
+import Foto from '../Foto.astro';
+import { catalogo } from '../../content';
+import { colecciones, piezasDe } from '../../data/productos';
+
+interface Props {
+  titulo: string;
+  excluir?: string;
+}
+const { titulo, excluir } = Astro.props;
+const lista = colecciones
+  .filter((c) => c.slug !== excluir)
+  .map((c) => {
+    const piezas = piezasDe(c.slug);
+    return { ...c, cuantas: piezas.length, foto: piezas[0] && (piezas[0].galeria?.[0] ?? piezas[0].foto) };
+  });
+---
+
+<section class="colecciones" aria-labelledby="colecciones-titulo">
+  <div class="contenedor">
+    <h2 id="colecciones-titulo" class="colecciones__titulo">{titulo}</h2>
+    <div class="colecciones__cuerpo" data-colecciones>
+      <ul>
+        {lista.map((c, i) => (
+          <li class:list={{ activa: i === 0 }}>
+            <a href={`/colecciones/${c.slug}`}>
+              {c.foto && <Foto foto={{ ...c.foto, alt: '' }} proporcion="4 / 3" sizes="92vw" class="colecciones__chica" />}
+              <span class="colecciones__nombre">{c.nombre}</span>
+              <span class="colecciones__texto">{c.descripcion}</span>
+              <span class="colecciones__cuenta">{c.cuantas} {c.cuantas === 1 ? catalogo.coleccion.pieza : catalogo.coleccion.piezas}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="colecciones__fotos" aria-hidden="true">
+        {lista.map((c, i) => c.foto && <Foto foto={{ ...c.foto, alt: '' }} proporcion="4 / 5" sizes="(min-width: 900px) 34vw, 1px" class:list={['colecciones__foto', { visible: i === 0 }]} />)}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .colecciones {
+    padding-block: calc(var(--seccion) * 1.2);
+  }
+
+  .colecciones__titulo {
+    font-size: var(--text-h3);
+    color: var(--texto-suave);
+    margin-bottom: var(--space-6);
+  }
+
+  .colecciones ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .colecciones a {
+    display: grid;
+    gap: var(--space-2);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .colecciones__nombre {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 1.4rem + 5.8vw, 7rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .colecciones__texto {
+    max-width: 38ch;
+    color: var(--texto-suave);
+  }
+
+  .colecciones__cuenta {
+    font-size: var(--text-small);
+    color: var(--acento);
+  }
+
+  .colecciones a :global(.colecciones__chica) {
+    margin-bottom: var(--space-3);
+  }
+
+  .colecciones__fotos {
+    display: none;
+  }
+
+  @media (min-width: 900px) {
+    .colecciones__cuerpo {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: var(--space-8);
+      align-items: center;
+    }
+
+    .colecciones a :global(.colecciones__chica) {
+      display: none;
+    }
+
+    .colecciones__nombre,
+    .colecciones__texto,
+    .colecciones__cuenta {
+      transition: opacity 320ms var(--ease-out);
+    }
+
+    li:not(.activa) .colecciones__nombre {
+      opacity: 0.36;
+    }
+
+    li:not(.activa) .colecciones__cuenta {
+      opacity: 0;
+    }
+
+    .colecciones__fotos {
+      position: relative;
+      display: block;
+      aspect-ratio: 4 / 5;
+      max-height: 78svh;
+      width: 100%;
+      overflow: hidden;
+      border-radius: var(--radius);
+    }
+
+    .colecciones__fotos :global(.colecciones__foto) {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      opacity: 0;
+      transition: opacity 420ms var(--ease-out);
+    }
+
+    .colecciones__fotos :global(.visible) {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-colecciones]').forEach((zona) => {
+    const filas = [...zona.querySelectorAll<HTMLElement>('li')];
+    const fotos = [...zona.querySelectorAll<HTMLElement>('.colecciones__foto')];
+    filas.forEach((fila, i) => {
+      const ver = () => {
+        filas.forEach((f, k) => f.classList.toggle('activa', k === i));
+        fotos.forEach((f, k) => f.classList.toggle('visible', k === i));
+      };
+      fila.addEventListener('pointerenter', ver);
+      fila.addEventListener('focusin', ver);
+    });
+  });
+</script>

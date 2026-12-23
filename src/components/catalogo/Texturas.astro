@@ -1,0 +1,106 @@
+---
+// Grilla de muestras de textura. Las fotos salen de imagenes/texturas/<id>.
+import Foto from '../Foto.astro';
+import { hayFoto } from '../../lib/imagenes';
+import { catalogo } from '../../content';
+import { texturas, type TexturaId } from '../../data/productos';
+
+interface Props {
+  ids: TexturaId[];
+  titulo?: string;
+  bajada?: string;
+  id?: string;
+  marcarGolpe?: boolean; // en /catalogo, Golpe lleva la nota "Solo Fragua"
+}
+
+const { ids: pedidas, titulo = catalogo.texturas.titulo, bajada, id = 'texturas', marcarGolpe = false } = Astro.props;
+const ids = pedidas.filter((t) => hayFoto(texturas[t].foto.archivo));
+---
+
+<section class="muestras" id={id} aria-labelledby={`${id}-titulo`}>
+  <header class="muestras__cabecera">
+    <h2 id={`${id}-titulo`}>{titulo}</h2>
+    {bajada && <p class="bajada">{bajada}</p>}
+  </header>
+  <ul class="muestras__grilla">
+    {ids.map((t) => (
+      <li class="muestra">
+        <div class="muestra__foto">
+          <Foto foto={texturas[t].foto} proporcion="1 / 1" sizes="(min-width: 900px) 45vw, 45vw" />
+        </div>
+        <h3 class="muestra__nombre">{texturas[t].nombre}</h3>
+        <p class="muestra__texto">{texturas[t].descripcion}</p>
+        {marcarGolpe && t === 'golpe' && <p class="muestra__nota">{catalogo.texturas.soloFragua}</p>}
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .muestras {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .muestras__cabecera {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .muestras__cabecera h2 {
+    font-size: var(--text-h1);
+  }
+
+  .muestras__grilla {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-4);
+  }
+
+  @media (min-width: 900px) {
+    .muestras__grilla {
+      grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    }
+  }
+
+  .muestra {
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+  }
+
+  .muestra__foto {
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    margin-bottom: var(--space-2);
+  }
+
+  .muestra__foto :global(.foto) {
+    border-radius: 0;
+  }
+
+  .muestra__nota {
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--color-text-muted);
+  }
+
+  .muestra__nota {
+    color: var(--acento);
+  }
+
+  .muestra__nombre {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+  }
+
+  .muestra__texto {
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+</style>

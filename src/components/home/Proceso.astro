@@ -1,0 +1,309 @@
+---
+// El proceso: el mismo anillo pasa por las seis etapas del taller mientras se baja. El dibujo está
+// fijo; desde el modelo se puede girar. Se imprime capa por capa y se funde a la cera perdida.
+// A la izquierda, los nombres (también sirven para saltar); a la derecha, la foto real de esa
+// etapa y su texto. Sin JS se lee como una lista de pasos con sus fotos.
+import { recorrido } from '../../content';
+import Foto from '../Foto.astro';
+const { pasos } = recorrido;
+---
+
+<section id="proceso" class="proceso" aria-labelledby="proceso-titulo" data-proceso>
+  <div class="proceso__escena">
+    <div class="proceso__brasa" aria-hidden="true"></div>
+    <div class="proceso__uv" aria-hidden="true"></div>
+    <canvas class="proceso__lienzo" aria-hidden="true" data-proceso-lienzo></canvas>
+    <div class="contenedor proceso__grilla">
+      <h2 id="proceso-titulo" class="proceso__titulo">{recorrido.titulo.join(' ')}</h2>
+      <ol class="proceso__pasos">
+        {pasos.map((paso, i) => (
+          <li class:list={['paso', { activo: i === 0 }]} data-paso-proceso>
+            <h3 class="paso__nombre">
+              <button type="button" data-ir={i} aria-current={i === 0 ? 'step' : undefined}>{paso.titulo[0]}</button>
+            </h3>
+            <div class="paso__detalle">
+              <Foto foto={paso.foto} proporcion="4 / 3" sizes="(min-width: 900px) 24rem, 40vw" />
+              <div class="paso__texto">
+                <p>{paso.texto}</p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <a class="proceso__enlace" href={recorrido.enlace.href}>{recorrido.enlace.texto}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .proceso {
+    position: relative;
+  }
+
+  .proceso__lienzo {
+    display: none;
+  }
+
+  /* El horno: se prende solo mientras el metal está al rojo. */
+  .proceso__brasa {
+    position: absolute;
+    inset: 0;
+    opacity: var(--brasa, 0);
+    background: radial-gradient(44rem 36rem at 52% 54%, rgb(214 74 16 / 0.5), rgb(140 34 10 / 0.24) 42%, transparent 72%);
+  }
+
+  /* La luz de la impresora, mientras cura las capas. */
+  .proceso__uv {
+    position: absolute;
+    inset: 0;
+    opacity: var(--uv, 0);
+    background: radial-gradient(42rem 34rem at 50% 54%, rgb(92 48 255 / 0.36), rgb(58 24 190 / 0.16) 45%, transparent 72%);
+  }
+
+  .proceso__grilla {
+    padding-block: var(--seccion);
+  }
+
+  .proceso__titulo {
+    font-size: var(--text-h1);
+    margin-bottom: var(--space-7);
+  }
+
+  .proceso__pasos {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .paso__nombre {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+
+  .paso__nombre button {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  .paso__detalle {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 24rem;
+  }
+
+  .proceso__enlace {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tactil);
+  }
+
+  /* ------------------------------------------- con JS: la escena fija -- */
+  .proceso.viva {
+    height: 640svh;
+  }
+
+  .viva .proceso__escena {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 34rem;
+    overflow: clip;
+  }
+
+  .viva .proceso__lienzo {
+    display: block;
+    position: absolute;
+    inset: 72px 0 0 0;
+    width: 97%;
+    height: calc(100% - 72px);
+  }
+
+  .viva .proceso__grilla {
+    position: relative;
+    height: 100%;
+    padding-block: calc(72px + 5svh) 6svh;
+    pointer-events: none;
+  }
+
+  .viva .proceso__grilla :global(:is(a, button)) {
+    pointer-events: auto;
+  }
+
+  .viva .paso__nombre button {
+    cursor: pointer;
+  }
+
+  .viva .paso__detalle {
+    position: absolute;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 260ms var(--ease-out), visibility 0s 260ms;
+  }
+
+  .viva .activo .paso__detalle {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 420ms 120ms var(--ease-out);
+  }
+
+  @media (min-width: 900px) {
+    .viva .proceso__titulo {
+      font-size: var(--text-h3);
+      color: var(--color-text-muted);
+      margin: 0;
+    }
+
+    .viva .proceso__pasos {
+      position: absolute;
+      left: var(--gutter);
+      bottom: calc(6svh + 3.5rem);
+      gap: 0;
+    }
+
+    .viva .paso__nombre {
+      font-size: clamp(2.25rem, min(4.4vw, 8.6svh), 4.75rem);
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+    }
+
+    .viva .paso__nombre button {
+      color: rgb(242 233 223 / 0.36);
+      transition: color 320ms var(--ease-out);
+    }
+
+    .viva .paso__nombre button:hover {
+      color: var(--color-accent);
+    }
+
+    .viva .activo .paso__nombre button {
+      color: var(--color-text);
+    }
+
+    .viva .proceso__pasos {
+      position: static;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: calc(100% - 4.5rem);
+    }
+
+    .viva .paso__detalle {
+      right: var(--gutter);
+      top: 50%;
+      translate: 0 -42%;
+      width: clamp(16rem, 23vw, 20rem);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .viva .proceso__lienzo {
+      inset: calc(72px + 5svh) 0 auto;
+      width: 100%;
+      height: 46svh;
+    }
+
+    .viva .proceso__titulo {
+      font-size: var(--text-h3);
+      color: var(--color-text-muted);
+      margin: 0;
+    }
+
+    .viva .paso__nombre {
+      position: absolute;
+      left: var(--gutter);
+      top: 60svh;
+      font-size: clamp(2.5rem, 12vw, 4rem);
+      line-height: 1;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 260ms var(--ease-out);
+    }
+
+    .viva .activo .paso__nombre {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .viva .paso__detalle {
+      left: var(--gutter);
+      right: var(--gutter);
+      top: calc(60svh + 4.25rem);
+      max-width: none;
+      grid-template-columns: 6.5rem 1fr;
+      align-items: start;
+    }
+
+    .viva .proceso__enlace {
+      position: absolute;
+      left: var(--gutter);
+      bottom: max(1rem, 2svh);
+    }
+
+    .viva .paso__detalle :global(.foto) {
+      aspect-ratio: 4 / 5;
+    }
+  }
+</style>
+
+<script>
+  import { crearAnillo } from '../../lib/anillo/motor';
+
+  const seccion = document.querySelector<HTMLElement>('[data-proceso]');
+  const lienzo = seccion?.querySelector<HTMLCanvasElement>('[data-proceso-lienzo]');
+  if (seccion && lienzo) {
+    seccion.classList.add('viva');
+    const ancho = matchMedia('(min-width: 900px)');
+    const anillo = crearAnillo(lienzo, { estado: 0, pose: [0.95, 0.35, -0.1], escala: ancho.matches ? 0.66 : 0.84, vaiven: 0.1, arrastrable: true });
+    if (!anillo) seccion.classList.remove('viva');
+    else {
+      const pasos = [...seccion.querySelectorAll<HTMLElement>('[data-paso-proceso]')];
+      const botones = [...seccion.querySelectorAll<HTMLButtonElement>('[data-ir]')];
+      // Cómo se muestra la pieza en cada etapa: [giro, inclinación].
+      const poses = [[0, 0], [0.3, 0.12], [-0.5, 0.08], [0.35, 0.2], [-0.25, 0.02], [0.05, 0.12]];
+      // Cuánto dura cada etapa quieta y cada cambio. Imprimir y fundir se toman su tiempo.
+      const quieta = [26, 26, 26, 26, 34, 42];
+      const cambio = [38, 100, 38, 150, 44];
+      const total = [...quieta, ...cambio].reduce((x, y) => x + y);
+      const inicio = quieta.map((_, i) => [...quieta.slice(0, i), ...cambio.slice(0, i)].reduce((x, y) => x + y, 0));
+      // En qué momento del cambio pasa el nombre: imprimir y fundir ya son la etapa que viene.
+      const avisa = [0.5, 0.05, 0.5, 0.05, 0.4];
+      let actual = 0;
+      const suave = (t: number) => t * t * (3 - 2 * t);
+      const entre = (a: number, b: number, v: number) => suave(Math.min(1, Math.max(0, (v - a) / (b - a))));
+      const alto = () => seccion.offsetHeight - innerHeight;
+
+      const mover = () => {
+        const caja = seccion.getBoundingClientRect();
+        if (caja.bottom < -200 || caja.top > innerHeight + 200) return;
+        const p = Math.min(1, Math.max(0, -caja.top / alto())) * total;
+        let i = inicio.length - 1;
+        while (i && p < inicio[i]) i--;
+        const sig = Math.min(inicio.length - 1, i + 1);
+        const m = i === sig ? 0 : Math.min(1, Math.max(0, (p - inicio[i] - quieta[i]) / cambio[i]));
+        anillo.estado(i, sig, m);
+        seccion.style.setProperty('--uv', i === 1 ? (entre(0, 0.12, m) * (1 - entre(0.88, 1, m))).toFixed(3) : '0');
+        seccion.style.setProperty('--brasa', i === 3 ? (entre(0.3, 0.5, m) * (1 - entre(0.72, 0.98, m))).toFixed(3) : '0');
+        const s = suave(m);
+        anillo.girar(poses[i][0] + (poses[sig][0] - poses[i][0]) * s, poses[i][1] + (poses[sig][1] - poses[i][1]) * s);
+        const nuevo = i !== sig && m > avisa[i] ? sig : i;
+        if (nuevo !== actual) {
+          actual = nuevo;
+          pasos.forEach((el, k) => el.classList.toggle('activo', k === nuevo));
+          botones.forEach((b, k) => (k === nuevo ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+        }
+      };
+      addEventListener('scroll', mover, { passive: true });
+      addEventListener('resize', mover);
+      mover();
+      botones.forEach((b, k) =>
+        b.addEventListener('click', () => scrollTo({ top: seccion.offsetTop + (alto() * (inicio[k] + quieta[k] * 0.4)) / total })),
+      );
+    }
+  }
+</script>

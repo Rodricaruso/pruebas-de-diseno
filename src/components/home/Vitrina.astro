@@ -1,0 +1,339 @@
+---
+// Acto 6: variedad. Dos tiras de piezas en ladrillo (la de abajo corrida media tarjeta)
+// que el scroll lleva de costado, juntas y con inercia: arrancan tarde y frenan suave.
+// Las piezas reales van al centro y los lugares libres a los costados; a mitad de recorrido
+// las piezas quedan centradas en la pantalla. La que pasa por el centro sube y se enciende;
+// las de los costados se apagan. Cada pieza lleva a su propia página (/catalogo/id).
+import { vitrina } from '../../content';
+import { productos } from '../../data/productos';
+import TarjetaPieza from '../TarjetaPieza.astro';
+
+// Intercaladas, para que cada tira mezcle tipos de pieza.
+const filas = [productos.filter((_, i) => i % 2 === 0), productos.filter((_, i) => i % 2 === 1)];
+// TODO Rodrigo: lugares para las próximas piezas, uno a la izquierda y dos a la derecha de
+// cada tira (así las dos tiras quedan centradas igual). Se sacan a medida que entran piezas.
+const libres = { antes: 1, despues: 2 };
+---
+
+<section class="vitrina" data-sc-act="pan" data-sc-span="2" aria-labelledby="vitrina-titulo" data-vitrina>
+  <div class="vitrina__escenario" data-sc-stage>
+    <header class="contenedor vitrina__cabecera">
+      <h2 id="vitrina-titulo">{vitrina.titulo}</h2>
+      <p class="bajada">{vitrina.bajada}</p>
+    </header>
+
+    <div class="vitrina__filas">
+      {filas.map((fila, f) => (
+        <div class:list={['vitrina__fila', { 'vitrina__fila--b': f === 1 }]} data-vitrina-fila>
+          {Array.from({ length: libres.antes }, () => (
+            <div class="vitrina__item vitrina__libre" aria-hidden="true" data-vitrina-item>
+              <span>Pieza nueva</span>
+            </div>
+          ))}
+          {fila.map((pieza) => (
+            <a class="vitrina__item vitrina__pieza" href={`/catalogo/${pieza.id}`} data-vitrina-item data-vitrina-real>
+              <TarjetaPieza pieza={pieza} />
+            </a>
+          ))}
+          {Array.from({ length: libres.despues }, () => (
+            <div class="vitrina__item vitrina__libre" aria-hidden="true" data-vitrina-item>
+              <span>Pieza nueva</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+
+    <a class="vitrina__cierre" href={vitrina.enlace.href}>
+      {vitrina.enlace.texto} <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  .vitrina {
+    /* El ancho sale del alto: las dos tiras tienen que entrar en la pantalla. */
+    --ancho: clamp(9.5rem, calc((100svh - 26rem) * 0.4), 17rem);
+    --hueco: clamp(1rem, 2vw, 2rem);
+  }
+
+  /* En celular la bajada ocupa dos líneas: las tarjetas ceden ese alto. */
+  @media (max-width: 640px) {
+    .vitrina {
+      --ancho: clamp(8rem, calc((100svh - 29rem) * 0.4), 13rem);
+    }
+  }
+
+  .vitrina__escenario {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(1.25rem, 3svh, 2.5rem);
+    background: var(--color-surface);
+    border-block: 1px solid var(--color-border);
+    padding-top: 72px;
+  }
+
+  .vitrina__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-6);
+    row-gap: var(--space-2);
+  }
+
+  .vitrina__filas {
+    display: grid;
+    gap: var(--hueco);
+  }
+
+  .vitrina__fila {
+    display: flex;
+    gap: var(--hueco);
+    width: max-content;
+    padding-inline: var(--gutter);
+    will-change: transform;
+  }
+
+  /* El ladrillo: media tarjeta de corrimiento. */
+  .vitrina__fila--b {
+    padding-left: calc(var(--gutter) + (var(--ancho) + var(--hueco)) / 2);
+  }
+
+  .vitrina__item {
+    flex: 0 0 var(--ancho);
+  }
+
+  .vitrina__pieza {
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius);
+  }
+
+  .vitrina__pieza :global(.pieza__imagen) {
+    transition: border-color var(--dur-3) var(--ease-out);
+  }
+
+  .vitrina__pieza:hover :global(.pieza__imagen) {
+    border-color: var(--color-accent);
+  }
+
+  /* En la home la ficha va corta: nombre, tipo y metal. */
+  .vitrina__item :global(.pieza) {
+    gap: var(--space-2);
+  }
+
+  .vitrina__item :global(.pieza__nombre) {
+    font-size: 1.25rem;
+  }
+
+  .vitrina__item :global(.pieza__terminacion) {
+    display: none;
+  }
+
+  /* --foco lo escribe el script: 1 en el centro de la pantalla, 0 en los bordes.
+     Lejos del centro las piezas se apagan bastante, sin desaparecer. */
+  @media (prefers-reduced-motion: no-preference) {
+    .vitrina__item {
+      opacity: calc(0.22 + 0.78 * var(--foco, 1));
+      transform: translateY(calc((1 - var(--foco, 1)) * 16px));
+    }
+  }
+
+  /* Lugar vacío: el marco de una pieza que todavía no está. */
+  .vitrina__libre {
+    align-self: start;
+    aspect-ratio: 4 / 5;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  /* Enlace secundario: las piezas ya llevan al catálogo, esto es el atajo. */
+  .vitrina__cierre {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    padding-inline: var(--space-2);
+    color: var(--color-text-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--color-border);
+    text-underline-offset: 0.3em;
+    transition: color var(--dur-3) var(--ease-out), text-decoration-color var(--dur-3) var(--ease-out);
+  }
+
+  .vitrina__cierre span {
+    transition: translate var(--dur-3) var(--ease-out);
+  }
+
+  .vitrina__cierre:hover {
+    color: var(--color-accent);
+    text-decoration-color: currentColor;
+  }
+
+  .vitrina__cierre:hover span {
+    translate: 4px 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vitrina__fila {
+      will-change: auto;
+    }
+  }
+
+  /* Celular: sin quedar fija (index.astro le saca el "pan" al motor de scroll). Una sola tira
+     que se desliza con el dedo y encastra, como las tarjetas del proceso. Las dos filas se
+     disuelven en una (display: contents) y los lugares vacíos no se muestran. */
+  @media (max-width: 767px) {
+    .vitrina {
+      --ancho: min(62vw, 15rem);
+    }
+
+    .vitrina__escenario {
+      padding-block: var(--seccion);
+    }
+
+    .vitrina__filas {
+      display: flex;
+      gap: var(--hueco);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      padding-inline: var(--gutter);
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .vitrina__filas::-webkit-scrollbar {
+      display: none;
+    }
+
+    .vitrina__fila {
+      display: contents;
+    }
+
+    .vitrina__libre {
+      display: none;
+    }
+
+    .vitrina__item {
+      scroll-snap-align: start;
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const suave = (t: number) => t * t * (3 - 2 * t);
+
+  const seccion = document.querySelector<HTMLElement>('[data-vitrina]');
+  if (seccion) {
+    const filas = Array.from(seccion.querySelectorAll<HTMLElement>('[data-vitrina-fila]')).map((el) => ({
+      el,
+      items: Array.from(el.querySelectorAll<HTMLElement>('[data-vitrina-item]')),
+      centros: [] as number[],
+    }));
+    const reales = Array.from(seccion.querySelectorAll<HTMLElement>('[data-vitrina-real]'));
+    // Las dos tiras se mueven juntas: arrancan un poco tarde y persiguen al scroll con
+    // inercia, así frenan suave.
+    const retraso = 0.1;
+    const inercia = 0.065;
+    const reducido = matchMedia('(prefers-reduced-motion: reduce)');
+    // En celular la tira se desliza con el dedo: el scroll no la mueve.
+    const movil = matchMedia('(max-width: 767px)');
+    let pendiente = false;
+    // Posición que centra las piezas reales, y cuánto se corre hacia cada lado.
+    let centro = 0;
+    let recorrido = 0;
+    let x = NaN;
+    let pintado = false; // celular o movimiento reducido: las tiras ya quedaron quietas
+
+    // Medidas sin transformar: se toman una vez y al cambiar el tamaño de la ventana.
+    const medir = () => {
+      const w = innerWidth;
+      const izq = Math.min(...reales.map((it) => it.offsetLeft));
+      const der = Math.max(...reales.map((it) => it.offsetLeft + it.offsetWidth));
+      const paso = reales.length > 1 ? reales[1].offsetLeft - reales[0].offsetLeft : 0;
+      centro = w / 2 - (izq + der) / 2;
+      // Si las piezas entran en la pantalla, apenas un ajuste; si no, lo justo para verlas
+      // todas, con media tarjeta de aire en cada punta.
+      recorrido = Math.max(w * 0.05, (der - izq - w) / 2 + paso / 2);
+      filas.forEach((f) => {
+        f.centros = f.items.map((it) => it.offsetLeft + it.offsetWidth / 2);
+      });
+    };
+
+    const progreso = () => {
+      const r = seccion.getBoundingClientRect();
+      return clamp(-r.top / Math.max(1, r.height - innerHeight));
+    };
+
+    const pintar = () => {
+      pendiente = false;
+      const w = innerWidth;
+
+      if (reducido.matches || movil.matches) {
+        if (pintado) return;
+        pintado = true;
+        filas.forEach((f) => {
+          f.el.style.transform = '';
+          f.items.forEach((it) => it.style.setProperty('--foco', '1'));
+        });
+        return;
+      }
+
+      pintado = false;
+      const t = suave(clamp((progreso() - retraso) / (1 - retraso)));
+      // Arranca corrida a la derecha y termina corrida a la izquierda.
+      const meta = centro + recorrido * (1 - 2 * t);
+      if (Number.isNaN(x) || Math.abs(meta - x) > w) x = meta;
+      else x += (meta - x) * inercia;
+      const seguir = Math.abs(meta - x) > 0.3;
+      if (!seguir) x = meta;
+
+      filas.forEach((f) => {
+        f.el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+        f.centros.forEach((c, i) => {
+          const d = Math.abs(c + x - w / 2) / (w / 2);
+          f.items[i].style.setProperty('--foco', (1 - suave(clamp(d * 1.15 - 0.08))).toFixed(3));
+        });
+      });
+
+      if (seguir) pedir();
+    };
+
+    const pedir = () => {
+      // En celular la tira es un carrusel nativo: el scroll de la página no tiene nada que pintar.
+      if (pendiente || ((movil.matches || reducido.matches) && pintado)) return;
+      pendiente = true;
+      requestAnimationFrame(pintar);
+    };
+
+    medir();
+    pintar();
+    addEventListener('scroll', pedir, { passive: true });
+    addEventListener('resize', () => {
+      medir();
+      pedir();
+    });
+    reducido.addEventListener('change', pedir);
+    movil.addEventListener('change', () => {
+      medir();
+      pedir();
+    });
+    // Las fotos pueden cambiar el ancho de la tira al cargar.
+    addEventListener('load', () => {
+      medir();
+      pedir();
+    });
+  }
+</script>

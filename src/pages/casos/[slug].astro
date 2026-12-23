@@ -1,0 +1,98 @@
+---
+// Un caso: la historia de un encargo real, de la referencia a la pieza, contada con el scroll.
+// Es la página que se manda por WhatsApp a quien pide algo parecido. Fondo claro: el archivo.
+// Los datos de cada caso están en src/data/casos/<slug>.md; el movimiento, en scripts/motion.ts.
+import Base from '../../layouts/Base.astro';
+import Navbar from '../../components/Navbar.astro';
+import CasoHero from '../../components/caso/CasoHero.astro';
+import CasoEtapas from '../../components/caso/CasoEtapas.astro';
+import CasoCierre from '../../components/caso/CasoCierre.astro';
+import OtrosCasos from '../../components/caso/OtrosCasos.astro';
+import CtaFinal from '../../components/CtaFinal.astro';
+import Footer from '../../components/Footer.astro';
+import { casoPagina } from '../../content';
+import { getCasos, numeral, fotosDe, type CasoEntrada } from '../../lib/casos';
+import { imagenParaCompartir, imagenAbsoluta } from '../../lib/imagenes';
+import { idNegocio } from '../../lib/schema';
+import '../../styles/caso.css';
+
+export async function getStaticPaths() {
+  const casos = await getCasos();
+  return casos.map((caso) => ({ params: { slug: caso.id }, props: { caso, casos } }));
+}
+
+interface Props {
+  caso: CasoEntrada;
+  casos: CasoEntrada[];
+}
+
+const { caso: entrada, casos } = Astro.props;
+const caso = entrada.data;
+const ruta = `/casos/${entrada.id}`;
+const rotulo = `${casoPagina.numero} ${numeral(caso.orden)} · ${caso.estado}`;
+const otros = casos.filter((c) => c.id !== entrada.id).slice(0, 3);
+
+const imagen = await imagenParaCompartir(caso.portada.archivo, Astro.site, { encuadre: caso.foco, render: caso.portadaFondo });
+const fotos = (await Promise.all(fotosDe(caso).map((f) => imagenAbsoluta(f.archivo, Astro.site)))).filter(Boolean);
+const material = caso.ficha.find((f) => f.etiqueta === 'Metal')?.valor;
+const pieza = caso.ficha.find((f) => f.etiqueta === 'Pieza')?.valor;
+
+// Article (que es un CreativeWork): la página cuenta un encargo con texto propio, y Google lee
+// Article (titular, imágenes, autor, fecha) para mostrarla en resultados y en Discover.
+const articulo = {
+  '@type': 'Article',
+  '@id': `${new URL(ruta, Astro.site).href}#caso`,
+  headline: caso.titulo,
+  description: caso.meta.description,
+  image: fotos,
+  author: { '@id': idNegocio(Astro.site) },
+  publisher: { '@id': idNegocio(Astro.site) },
+  inLanguage: 'es-AR',
+  mainEntityOfPage: new URL(ruta, Astro.site).href,
+  about: [pieza, 'Joyería a medida'].filter(Boolean),
+  ...(material ? { material } : {}),
+  ...(caso.fecha ? { datePublished: caso.fecha } : {}),
+};
+---
+
+<Base title={caso.meta.title} description={caso.meta.description} migas={[{ nombre: 'Inicio', ruta: '/' }, { nombre: caso.titulo, ruta }]} esquema={[articulo]} imagen={imagen}>
+  <!-- Antes de pintar: activa los estados ocultos. Si el módulo no arranca en 3 s, se sacan. -->
+  <script is:inline slot="head">
+    document.documentElement.classList.add('js-motion');
+    setTimeout(function () {
+      if (!window.__motion) document.documentElement.classList.remove('js-motion');
+    }, 3000);
+  </script>
+  <Navbar volver={{ texto: casoPagina.volver, href: '/#trabajos' }} />
+  <main id="contenido" tabindex="-1" class="caso tema-claro">
+    <CasoHero caso={caso} rotulo={rotulo} />
+    <CasoEtapas caso={caso} />
+    <CasoCierre texto={caso.cierre} />
+    <OtrosCasos otros={otros} />
+  </main>
+  <div class="caso-despues">
+    <CtaFinal />
+    <Footer />
+  </div>
+</Base>
+
+<style>
+  .caso {
+    background: var(--fondo);
+    color: var(--texto);
+  }
+
+  /* Lo que sigue al caso tapa el hero fijo mientras sube. */
+  .caso-despues {
+    position: relative;
+    z-index: 2;
+  }
+</style>
+
+<script>
+  import { initMotion, destroyMotion } from '../../scripts/motion';
+
+  // Sin View Transitions hoy: arranca una vez. Si se suman, el ciclo ya está listo.
+  initMotion();
+  document.addEventListener('astro:before-swap', destroyMotion);
+</script>

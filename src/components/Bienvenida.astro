@@ -1,0 +1,279 @@
+---
+// Pop-up de bienvenida: 5 % en el primer pedido a cambio del email.
+// Por ahora es solo la maqueta: el formulario no envía nada ni genera un código real.
+// Para verlo siempre, abrir la página con ?bienvenida.
+import { simboloPath, simboloViewBox } from '../lib/simbolo';
+---
+
+<dialog class="bienvenida" id="bienvenida" aria-labelledby="bienvenida-titulo" data-bienvenida>
+  <div class="bienvenida__marco">
+    <button class="bienvenida__cerrar" type="button" data-cerrar aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+    </button>
+
+    <svg class="bienvenida__simbolo" viewBox={simboloViewBox} aria-hidden="true" focusable="false">
+      <path fill="currentColor" d={simboloPath} />
+    </svg>
+
+    <div class="bienvenida__paso" data-paso="pedido">
+      <p class="bienvenida__sobre">Bienvenido a Vulcan</p>
+      <p class="bienvenida__cifra" aria-hidden="true">5<span>%</span></p>
+      <h2 id="bienvenida-titulo"><span class="sr-only">5 % </span>de descuento en tu primer pedido</h2>
+      <p class="bienvenida__texto">Dejanos tu email y te mandamos el código para usarlo cuando encargues tu pieza.</p>
+
+      <form class="bienvenida__form" novalidate data-form>
+        <label class="sr-only" for="bienvenida-email">Email</label>
+        <input id="bienvenida-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="tu@email.com" required />
+        <p class="bienvenida__error" role="alert" data-error hidden>Revisá el email, parece que le falta algo.</p>
+        <button class="boton boton--principal" type="submit">Quiero el 5 %</button>
+      </form>
+
+      <button class="bienvenida__no" type="button" data-cerrar>No, gracias</button>
+      <p class="bienvenida__aviso">Usamos tu email solo para mandarte el código.</p>
+    </div>
+
+    <div class="bienvenida__paso" data-paso="listo" hidden>
+      <p class="bienvenida__sobre">Anotado</p>
+      <h2>Ya tenés tu 5 %</h2>
+      <p class="bienvenida__texto">Tu código es</p>
+      <p class="bienvenida__codigo" data-codigo>VULCAN5</p>
+      <p class="bienvenida__texto bienvenida__texto--chico">Mencionalo cuando nos escribas por tu pieza.</p>
+      <button class="boton boton--principal" type="button" data-cerrar>Seguir mirando</button>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .bienvenida {
+    margin: auto;
+    padding: 0;
+    width: min(440px, calc(100vw - 2 * var(--space-4)));
+    max-height: calc(100dvh - 2 * var(--space-4));
+    overflow: auto;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: var(--color-bg) url('/texturas/forja.webp') 0 0 / 100% auto repeat;
+    color: var(--color-text);
+    box-shadow: 0 24px 80px rgb(0 0 0 / 0.55);
+  }
+
+  .bienvenida::backdrop {
+    background: rgb(12 3 2 / 0.72);
+    backdrop-filter: blur(3px);
+  }
+
+  .bienvenida[open] {
+    animation: bienvenida-entra var(--dur-4) var(--ease-out);
+  }
+  .bienvenida[open]::backdrop {
+    animation: bienvenida-fondo var(--dur-4) var(--ease-out);
+  }
+
+  @keyframes bienvenida-entra {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes bienvenida-fondo {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Marco interno de bronce, como el borde de una lámina. */
+  .bienvenida__marco {
+    position: relative;
+    margin: var(--space-2);
+    padding: var(--space-7) var(--space-5) var(--space-5);
+    border: 1px solid rgb(191 155 116 / 0.45);
+    border-radius: var(--radius-interno);
+    text-align: center;
+    display: grid;
+    justify-items: center;
+  }
+
+  .bienvenida__cerrar {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    display: grid;
+    place-items: center;
+    width: var(--tactil);
+    height: var(--tactil);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: color var(--dur-2) var(--ease-out);
+  }
+  .bienvenida__cerrar:hover { color: var(--color-text); }
+  .bienvenida__cerrar svg { width: 20px; height: 20px; }
+
+  .bienvenida__simbolo {
+    height: 34px;
+    width: auto;
+    color: var(--color-accent);
+    margin-bottom: var(--space-4);
+  }
+
+  .bienvenida__paso { display: grid; justify-items: center; width: 100%; }
+  .bienvenida__paso[hidden] { display: none; }
+
+  .bienvenida__sobre {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .bienvenida__cifra {
+    margin: var(--space-2) 0 0;
+    font-family: var(--font-display);
+    font-size: 5.5rem;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+  .bienvenida__cifra span { font-size: 0.5em; vertical-align: 0.55em; margin-left: 0.05em; }
+
+  .bienvenida h2 {
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--text-h3);
+    line-height: var(--leading-tight);
+  }
+
+  .bienvenida__texto {
+    margin: var(--space-3) 0 0;
+    max-width: 34ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+  }
+  .bienvenida__texto--chico { margin-bottom: var(--space-5); }
+
+  .bienvenida__form {
+    display: grid;
+    gap: var(--space-3);
+    width: 100%;
+    margin-top: var(--space-5);
+  }
+
+  .bienvenida input {
+    width: 100%;
+    min-height: var(--boton-alto);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: rgb(0 0 0 / 0.28);
+    color: var(--color-text);
+    font: inherit;
+    text-align: center;
+    transition: border-color var(--dur-2) var(--ease-out);
+  }
+  .bienvenida input::placeholder { color: var(--color-text-muted); opacity: 0.7; }
+  .bienvenida input:hover { border-color: var(--color-accent); }
+  .bienvenida input[aria-invalid='true'] { border-color: var(--color-down); }
+
+  .bienvenida__error {
+    margin: calc(var(--space-1) * -1) 0 0;
+    color: var(--color-down);
+    font-size: var(--text-small);
+  }
+  .bienvenida__error[hidden] { display: none; }
+
+  .bienvenida__no {
+    margin-top: var(--space-2);
+    min-height: var(--tactil);
+    padding: 0 var(--space-4);
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--text-small);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .bienvenida__no:hover { color: var(--color-text); }
+
+  .bienvenida__aviso {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-meta);
+  }
+
+  .bienvenida__codigo {
+    margin: var(--space-2) 0 var(--space-3);
+    padding: var(--space-3) var(--space-6);
+    border: 1px dashed var(--color-accent);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: var(--text-lead);
+    letter-spacing: 0.22em;
+    color: var(--color-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bienvenida[open],
+    .bienvenida[open]::backdrop { animation: none; }
+  }
+</style>
+
+<script>
+  const CLAVE = 'vulcan-bienvenida';
+  const dialogo = document.querySelector<HTMLDialogElement>('[data-bienvenida]');
+
+  if (dialogo) {
+    const forzar = new URLSearchParams(location.search).has('bienvenida');
+    let yaVista = false;
+    try {
+      yaVista = !!localStorage.getItem(CLAVE);
+    } catch {}
+
+    const recordar = () => {
+      try {
+        localStorage.setItem(CLAVE, '1');
+      } catch {}
+    };
+
+    const form = dialogo.querySelector<HTMLFormElement>('[data-form]')!;
+    const campo = form.querySelector<HTMLInputElement>('input')!;
+    const error = form.querySelector<HTMLElement>('[data-error]')!;
+
+    const cerrar = () => dialogo.close();
+
+    dialogo.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', cerrar));
+    // Un clic sobre el fondo oscuro cierra.
+    dialogo.addEventListener('click', (e) => {
+      if (e.target === dialogo) cerrar();
+    });
+    dialogo.addEventListener('close', () => {
+      recordar();
+      document.documentElement.style.overflow = '';
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const valido = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(campo.value.trim());
+      campo.setAttribute('aria-invalid', String(!valido));
+      error.hidden = valido;
+      if (!valido) {
+        campo.focus();
+        return;
+      }
+      // Maqueta: acá va el envío del email cuando se conecte.
+      dialogo.querySelector<HTMLElement>('[data-paso="pedido"]')!.hidden = true;
+      dialogo.querySelector<HTMLElement>('[data-paso="listo"]')!.hidden = false;
+      dialogo.querySelector<HTMLElement>('[data-paso="listo"] button')!.focus();
+    });
+
+    if (forzar || !yaVista) {
+      setTimeout(() => {
+        if (dialogo.open) return;
+        document.documentElement.style.overflow = 'hidden';
+        dialogo.showModal();
+      }, forzar ? 600 : 2500);
+    }
+  }
+</script>

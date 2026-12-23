@@ -1,0 +1,253 @@
+@import '@fontsource/marcellus/400.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Que ningún display de componente le gane a [hidden] (acordeón, menú móvil). */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--alto-navbar);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  /* Textura de piedra en mosaico: cada baldosa ocupa el ancho de la web y se repite hacia abajo.
+     Ya viene continua y mezclada con Forja (luz fuerte 12 %, ver scripts/hornear-textura.mjs). */
+  background: var(--color-bg) url('/texturas/forja.webp') 0 0 / 100% auto repeat-y;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-h1);
+}
+
+h2 {
+  font-size: var(--text-h2);
+}
+
+h3 {
+  font-size: var(--text-h3);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+p {
+  max-width: var(--medida);
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--acento);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+/* Entre páginas: un fundido corto, y la foto de la pieza viaja de la grilla a su ficha. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 220ms;
+  }
+}
+
+/* Título grande de las páginas internas, y cabecera de sección: título a la izquierda, bajada a la derecha. */
+.titulo-pagina {
+  font-size: clamp(3rem, 1.6rem + 6.4vw, 8rem);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  margin-left: -0.04em;
+  text-wrap: balance;
+}
+
+.cabecera-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-7);
+  margin-bottom: var(--space-7);
+}
+
+.cabecera-seccion h2 {
+  font-size: var(--text-h1);
+}
+
+.cabecera-seccion .bajada {
+  max-width: 44ch;
+}
+
+/* Sección y contenedor: el fondo ocupa el 100 %, el contenido no pasa de 1280 px.
+   Las secciones oscuras son transparentes para que se vea la textura; la clara lleva su fondo. */
+.seccion {
+  color: var(--texto);
+  padding-block: var(--seccion);
+}
+
+.seccion.tema-claro {
+  background: var(--fondo);
+}
+
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.bajada {
+  color: var(--texto-suave);
+  font-size: var(--text-lead);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Botones */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--boton-alto);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+}
+
+.boton--principal {
+  background: var(--boton-principal-fondo);
+  color: var(--boton-principal-texto);
+}
+
+.boton--principal:hover {
+  background: var(--boton-principal-hover);
+}
+
+.boton--secundario {
+  background: transparent;
+  color: var(--texto);
+  border-color: var(--boton-secundario-borde);
+}
+
+.boton--secundario:hover {
+  border-color: var(--acento);
+}
+
+/* Listas con marca de bronce */
+.lista {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lista li {
+  position: relative;
+  padding-left: var(--space-5);
+}
+
+.lista li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.75em;
+  width: var(--space-3);
+  height: 1px;
+  background: var(--acento);
+}
+
+.etiqueta-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--texto-suave);
+  letter-spacing: 0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,53 @@
+---
+// Al pie de la página de una pieza: otras del catálogo. Primero las de la misma colección, después las del mismo tipo
+// (empezando por la que sigue, así cada página muestra una tanda distinta) y después el resto.
+import { catalogo } from '../content';
+import { productos, type Producto } from '../data/productos';
+import GrillaPiezas from './GrillaPiezas.astro';
+
+interface Props {
+  pieza: Producto;
+  cantidad?: number;
+}
+
+const { pieza, cantidad = 3 } = Astro.props;
+const i = productos.findIndex((p) => p.id === pieza.id);
+const rotadas = [...productos.slice(i + 1), ...productos.slice(0, i)];
+const misma = (p: Producto) => (pieza.coleccion && p.coleccion === pieza.coleccion ? 0 : p.tipo === pieza.tipo ? 1 : 2);
+const similares = [...rotadas].sort((x, y) => misma(x) - misma(y)).slice(0, cantidad);
+---
+
+{similares.length > 0 && (
+  <section class="similares tema-claro" aria-labelledby="similares-titulo">
+    <div class="contenedor">
+      <header class="cabecera-seccion">
+        <h2 id="similares-titulo">{catalogo.pieza.similares}</h2>
+        <a class="similares__todas" href="/catalogo">{catalogo.pieza.verTodas}</a>
+      </header>
+      <GrillaPiezas piezas={similares} />
+    </div>
+  </section>
+)}
+
+<style>
+  .similares {
+    background: var(--fondo);
+    color: var(--texto);
+    padding-block: calc(var(--seccion) * 1.2);
+  }
+
+  .similares__todas {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tactil);
+    color: inherit;
+    text-underline-offset: 0.3em;
+  }
+
+  /* En dos columnas (celular), la tercera quedaría sola. */
+  @media (max-width: 899px) {
+    .similares :global(.piezas__grilla > :nth-child(3)) {
+      display: none;
+    }
+  }
+</style>

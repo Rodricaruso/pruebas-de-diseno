@@ -1,0 +1,189 @@
+---
+// Hero del caso. La pieza terminada se ve desde el principio: en la compu, título y datos a la
+// izquierda y la foto a la derecha, que crece con el scroll hasta cubrir la pantalla (motion.ts).
+// En el celular: título, foto y datos, uno abajo del otro.
+import Foto from '../Foto.astro';
+import type { DatosCaso } from '../../lib/casos';
+
+interface Props {
+  caso: DatosCaso;
+  rotulo: string;
+}
+
+const { caso, rotulo } = Astro.props;
+// El título largo baja un escalón para no pasar de 2 líneas (desktop) o 3 (celular).
+const largo = caso.titulo.length > 26;
+---
+
+<section class:list={['caso-hero', { 'caso-hero--largo': largo }]}>
+  <div class="hero-escena">
+    <div class="hero-texto">
+      <h1 class="hero-titulo hide" data-reveal="entrada">{caso.titulo}</h1>
+      <div class="hero-datos">
+        <p class="caso-rotulo">{rotulo}</p>
+        <dl class="hero-ficha">
+          {caso.ficha.map((f) => (
+            <div>
+              <dt class="caso-rotulo">{f.etiqueta}</dt>
+              <dd>{f.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+    <figure class:list={['hero-imagen', { 'con-fondo': caso.portadaFondo }]} style={caso.foco && `--foco: ${caso.foco}`}>
+      <div class="hero-imagen__foto">
+        <Foto foto={caso.portada} proporcion="4 / 5" carga="eager" prioridad sizes="100vw" anchos={[800, 1200, 1600, 2000, 2400]} />
+      </div>
+      {caso.portadaNota && <figcaption class="caso-rotulo hero-imagen__nota">{caso.portadaNota}</figcaption>}
+    </figure>
+  </div>
+</section>
+
+<style>
+  .caso-hero {
+    position: relative;
+    background: var(--fondo);
+    color: var(--texto);
+  }
+
+  .hero-escena {
+    display: grid;
+  }
+
+  /* Celular: el texto se reparte arriba y abajo de la foto. */
+  .hero-texto {
+    display: contents;
+  }
+
+  .hero-titulo {
+    margin: 0;
+    padding: var(--space-6) var(--caso-margen) var(--space-5);
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.75rem, 13.5vw, 6rem);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .caso-hero--largo .hero-titulo {
+    font-size: clamp(2.5rem, 11.5vw, 5.5rem);
+  }
+
+  .hero-datos {
+    order: 3;
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--caso-margen) 0;
+  }
+
+  .hero-ficha {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  .hero-ficha > div {
+    display: grid;
+    grid-template-columns: 5rem 1fr;
+    align-items: baseline;
+  }
+
+  .hero-ficha dd {
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  .hero-imagen {
+    position: relative;
+    order: 2;
+    overflow: hidden;
+    margin: 0;
+    aspect-ratio: 1;
+  }
+
+  .hero-imagen__foto {
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-imagen__foto :global(.foto) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: var(--foco, 50% 50%);
+    border-radius: 0;
+  }
+
+  /* Render sobre transparente: la pieza entera, con aire, sobre la luz tibia del taller. */
+  .con-fondo {
+    background: radial-gradient(ellipse 70% 60% at 50% 46%, color-mix(in srgb, var(--bronce) 34%, var(--escoria)) 0%, var(--fragua) 62%, var(--forja) 100%);
+  }
+
+  .con-fondo .hero-imagen__foto :global(img.foto) {
+    object-fit: contain;
+  }
+
+  .hero-imagen__nota {
+    position: absolute;
+    left: var(--caso-margen);
+    bottom: var(--space-5);
+    color: var(--ceniza);
+  }
+
+  @media (min-width: 900px) {
+    .hero-escena {
+      position: relative;
+      /* La barra de arriba ocupa 72px y va antes en la página. */
+      height: calc(100svh - 72px);
+      min-height: 30rem;
+      overflow: clip;
+    }
+
+    :global(.js-motion:not(.motion-reducido)) .caso-hero {
+      height: 190svh;
+    }
+
+    :global(.js-motion:not(.motion-reducido)) .hero-escena {
+      position: sticky;
+      top: 72px;
+    }
+
+    .hero-texto {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-6);
+      width: 54%;
+      padding: 7svh var(--space-6) 7svh var(--caso-margen);
+    }
+
+    .hero-titulo,
+    .caso-hero--largo .hero-titulo {
+      padding: 0;
+      font-size: clamp(3rem, min(7vw, 14svh), 8rem);
+      line-height: 0.95;
+      letter-spacing: -0.025em;
+    }
+
+    .caso-hero--largo .hero-titulo {
+      font-size: clamp(3rem, min(6vw, 12svh), 7rem);
+    }
+
+    .hero-datos {
+      padding: 0;
+      max-width: 30rem;
+    }
+
+    .hero-imagen {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 46%;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+  }
+</style>

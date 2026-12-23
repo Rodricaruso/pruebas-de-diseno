@@ -1,0 +1,231 @@
+---
+// Catálogo: primero todas las piezas, en crema; abajo las colecciones (cada una lleva a su página).
+// Después la entrada al laboratorio (/laboratorio) y la guía de talles.
+import Base from '../layouts/Base.astro';
+import Navbar from '../components/Navbar.astro';
+import Colecciones from '../components/catalogo/Colecciones.astro';
+import GrillaPiezas from '../components/GrillaPiezas.astro';
+import MedidorTalle from '../components/catalogo/MedidorTalle.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import Footer from '../components/Footer.astro';
+import EntradaLaboratorio from '../components/catalogo/EntradaLaboratorio.astro';
+import { catalogo } from '../content';
+import { colecciones, piezasDe, productos, nombreColeccion, talles, cadenas } from '../data/productos';
+
+const { talles: guia } = catalogo;
+// Todas las piezas, en el orden de las colecciones.
+const todas = [...colecciones.flatMap((c) => piezasDe(c.slug)), ...productos.filter((p) => !p.coleccion)];
+
+const enlaces = [
+  ...colecciones.map((c) => ({ name: nombreColeccion(c), ruta: `/colecciones/${c.slug}` })),
+  ...todas.map((p) => ({ name: p.nombre, ruta: `/catalogo/${p.id}` })),
+];
+const lista = {
+  '@type': 'ItemList',
+  name: catalogo.titulo,
+  itemListElement: enlaces.map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: e.name,
+    url: new URL(e.ruta, Astro.site).href,
+  })),
+};
+---
+
+<Base title={catalogo.meta.title} description={catalogo.meta.description} esquema={[lista]}>
+  <Navbar />
+  <main id="contenido" tabindex="-1">
+    <section class="catalogo tema-claro" aria-labelledby="catalogo-titulo">
+      <div class="contenedor">
+        <header class="catalogo__cabecera">
+          <h1 id="catalogo-titulo" class="titulo-pagina">{catalogo.titulo}</h1>
+          <p class="bajada">{catalogo.bajada}</p>
+        </header>
+        <GrillaPiezas piezas={todas} editorial />
+      </div>
+    </section>
+
+    <Colecciones titulo={catalogo.coleccion.titulo} />
+
+    <EntradaLaboratorio />
+
+    <section id="talles" class="seccion talles" aria-labelledby="talles-titulo">
+      <header class="contenedor cabecera-seccion">
+        <h2 id="talles-titulo">{guia.titulo}</h2>
+        <p class="bajada">{guia.bajada}</p>
+      </header>
+      <div class="contenedor talles__grilla">
+        <div class="talles__texto">
+          <ol class="talles__metodos">
+            {guia.metodos.map((m) => (
+              <li>
+                <h3>{m.titulo}</h3>
+                <p>{m.texto}</p>
+              </li>
+            ))}
+          </ol>
+          <p class="talles__nota">{guia.nota}</p>
+          <MedidorTalle />
+        </div>
+
+        <div class="talles__tablas">
+          <div class="tabla">
+            <table>
+              <caption class="sr-only">{guia.titulo}: anillos</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{guia.columnas.diametro}</th>
+                  <th scope="col">{guia.columnas.circunferencia}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {talles.map((t) => (
+                  <tr data-diametro={String(t.diametro).replace(',', '.')}>
+                    <td>{t.diametro} mm</td>
+                    <td>{t.circunferencia} mm</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="talles__subtitulo">{guia.cadenasTitulo}</h3>
+          <div class="tabla">
+            <table>
+              <caption class="sr-only">{guia.cadenasTitulo}</caption>
+              <tbody>
+                {cadenas.map((c) => (
+                  <tr>
+                    <th scope="row">{c.largo}</th>
+                    <td>{c.donde}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="talles__nota">{guia.aros}</p>
+        </div>
+      </div>
+    </section>
+
+    <CtaFinal />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .catalogo {
+    background: var(--fondo);
+    color: var(--texto);
+    padding-block: clamp(3rem, 7vw, 6rem) calc(var(--seccion) * 1.2);
+  }
+
+  .catalogo__cabecera {
+    display: grid;
+    gap: var(--space-5);
+    margin-bottom: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .catalogo__cabecera .bajada {
+    max-width: 40ch;
+  }
+
+  @media (min-width: 900px) {
+    .catalogo__cabecera {
+      grid-template-columns: 7fr 5fr;
+      align-items: end;
+    }
+  }
+
+  .talles {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .talles__grilla {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .talles__texto {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+
+  .talles__metodos {
+    padding-left: var(--space-5);
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-2);
+  }
+
+  .talles__metodos h3 {
+    margin-bottom: var(--space-1);
+  }
+
+  .talles__metodos li::marker {
+    font-family: var(--font-mono);
+    color: var(--acento);
+  }
+
+  .talles__nota {
+    font-size: var(--text-small);
+    color: var(--texto-suave);
+  }
+
+  .talles__subtitulo {
+    margin-top: var(--space-7);
+    margin-bottom: var(--space-3);
+  }
+
+  .tabla {
+    overflow-x: auto;
+  }
+
+  .tabla table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabla th,
+  .tabla td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--borde);
+    text-align: left;
+  }
+
+  .tabla thead th {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--texto-suave);
+  }
+
+  /* La fila que marca el medidor. */
+  .tabla tr {
+    transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+  }
+
+  .tabla tr.medida {
+    background: var(--color-accent);
+    color: var(--forja);
+    font-weight: 500;
+  }
+
+  .tabla tbody th {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .talles__tablas > .talles__nota {
+    margin-top: var(--space-4);
+  }
+
+  @media (min-width: 1024px) {
+    .talles__grilla {
+      grid-template-columns: 5fr 6fr;
+      gap: var(--space-9);
+    }
+  }
+</style>
+

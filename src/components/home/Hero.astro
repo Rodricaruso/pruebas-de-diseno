@@ -1,0 +1,464 @@
+---
+// Acto 1: el hero. Arriba, el título; abajo, la foto del soplete en un marco que llena el resto
+// de la pantalla y, encima, un carrusel automático de trabajos que se puede arrastrar.
+// Al cargar: la sección se revela de abajo hacia arriba, la foto se aleja desde el centro y se
+// encuadra en su marco, entra el carrusel y después el texto. Tiempos en src/scripts/hero/tiempos.ts.
+// Fotos del carrusel: las primeras ENTRADA cargan de entrada; el resto, en diferido, y el script
+// las pide apenas termina la intro (antes de que lleguen a la vista, así no aparecen de golpe).
+import { heroCarrusel as hero } from '../../content';
+import Foto from '../Foto.astro';
+import { buscarImagen } from '../../lib/imagenes';
+
+const ENTRADA = 1;
+// Pocas fotos parecidas: la tira repite el juego para que el loop no deje huecos. Las copias no
+// se enfocan con el teclado ni las lee el lector de pantalla (sí se pueden tocar).
+const REPETICIONES = 3;
+const tira = Array.from({ length: REPETICIONES }, (_, k) => hero.carrusel.map((d) => ({ d, copia: k > 0 }))).flat();
+// Proporción real de la foto de fondo: el CSS la usa para cubrir el marco sin object-fit.
+const fuenteFondo = await buscarImagen(hero.fondo.archivo);
+const proporcionFondo = fuenteFondo ? fuenteFondo.width / fuenteFondo.height : 1.5;
+---
+
+<section class="hero" aria-labelledby="hero-titulo" data-hero>
+  <div class="contenedor hero__arriba">
+    <!-- Palabras partidas al compilar: cada una sube desde su máscara. En celular la anima el CSS
+         (sin esperar JavaScript); en escritorio, la intro con GSAP. -->
+    <h1 id="hero-titulo" class="hero__titulo" data-hero-titulo>
+      {hero.titulo.split(' ').map((palabra, i) => (
+        <>
+          <span class="hero__palabra" style={`--i: ${i}`}><span data-hero-palabra>{palabra}</span></span>{' '}
+        </>
+      ))}
+    </h1>
+    <span class="hero__flecha" aria-hidden="true" data-hero-flecha>↓</span>
+  </div>
+
+  <div class="hero__marco" data-hero-marco>
+    <div class="hero__fondo" style={`--ar: ${proporcionFondo.toFixed(4)}`} data-hero-fondo>
+      <Foto foto={hero.fondo} proporcion="auto" carga="eager" prioridad anchos={[800, 1280, 1920]} sizes="100vw" class="hero__fondo-foto" />
+      <span class="hero__velo" aria-hidden="true"></span>
+    </div>
+
+    <div class="gal" tabindex="0" role="region" aria-roledescription="carrusel" aria-label="Trabajos del taller. Usá las flechas para recorrerlo." data-gal>
+      <div class="gal__pista" data-gal-pista>
+        {tira.map(({ d, copia }, i) => {
+          const Etiqueta = d.href ? 'a' : 'div';
+          return (
+            <Etiqueta class="gal__diapo" href={d.href} style={`--r: ${d.r}`} draggable="false" aria-hidden={copia ? 'true' : undefined} tabindex={copia && d.href ? -1 : undefined} data-gal-diapo>
+              {'foto' in d ? (
+                <Foto foto={d.foto} proporcion={String(d.r)} carga={i < ENTRADA ? 'eager' : 'lazy'} sizes="(min-width: 768px) 40vw, 70vw" />
+              ) : (
+                <video src={`/videos/${d.video}.mp4`} aria-label={d.alt} muted playsinline loop preload="metadata"></video>
+              )}
+            </Etiqueta>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</section>
+<!-- Antes de pintar: en escritorio, si hay intro, el hero espera oculto a que cargue la foto (con red
+     de seguridad). En celular no: la intro es corta, en CSS, y la foto se ve desde el primer cuadro. -->
+<script is:inline>
+  (function () {
+    var s = document.querySelector('[data-hero]');
+    if (!s || scrollY > 40 || matchMedia('(max-width: 767px)').matches) return;
+    s.setAttribute('data-intro', 'espera');
+    setTimeout(function () {
+      if (s.getAttribute('data-intro') === 'espera') s.removeAttribute('data-intro');
+    }, 4000);
+  })();
+</script>
+
+<style>
+  @property --rev {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 1;
+  }
+
+  /* El hero ocupa justo una pantalla debajo de la barra: título arriba y el marco llena el resto,
+     así el carrusel se ve entero de entrada (en celular y en escritorio). */
+  .hero {
+    --margen: clamp(0.75rem, 1.4vw, 1.5rem);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: calc(100svh - 72px);
+    min-height: 32rem;
+    padding-top: clamp(1.75rem, 6vh, 4.5rem);
+    padding-bottom: var(--margen);
+  }
+
+  .hero[data-intro='espera'] {
+    visibility: hidden;
+  }
+
+  /* Cortina: con --rev = 0 no se ve nada; con 1, la sección entera. */
+  .hero[data-intro='corre'] {
+    clip-path: inset(calc((1 - var(--rev)) * 100lvh) 0 0 0);
+  }
+
+  /* -------------------------------------------------------------- texto -- */
+  .hero__arriba {
+    display: grid;
+    gap: var(--space-4);
+    align-items: end;
+  }
+
+  .hero__titulo {
+    font-size: clamp(2.25rem, 1.1rem + 4.6vw, 6rem);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    max-width: 11ch;
+  }
+
+  /* Cada palabra en su máscara: sube desde abajo sin verse fuera de su renglón. */
+  .hero__palabra {
+    display: inline-block;
+    overflow: clip;
+    vertical-align: top;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+  }
+
+  .hero__palabra > span {
+    display: inline-block;
+  }
+
+  /* Celular: intro corta solo con CSS (no espera al JavaScript ni a que cargue la página).
+     El título sube palabra por palabra y el carrusel entra desde abajo. */
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .hero__palabra > span {
+      animation: hero-palabra 0.9s cubic-bezier(0.33, 0, 0.017, 1) both;
+      animation-delay: calc(0.1s + var(--i) * 0.1s);
+    }
+
+    .gal {
+      animation: hero-carrusel 1s cubic-bezier(0.771, 0.029, 0.189, 1.007) 0.15s both;
+    }
+  }
+
+  /* 120 %: la máscara tiene un margen abajo para las letras que bajan (y, j); con 100 % se asomaban. */
+  @keyframes hero-palabra {
+    from {
+      transform: translateY(120%);
+    }
+  }
+
+  @keyframes hero-carrusel {
+    from {
+      transform: translateY(35%);
+      opacity: 0;
+    }
+  }
+
+  .hero__flecha {
+    display: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+
+  @media (min-width: 768px) {
+    .hero__arriba {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-6);
+    }
+
+    .hero__flecha {
+      display: block;
+      padding-bottom: 0.3em;
+    }
+  }
+
+  /* -------------------------------------------------------------- marco -- */
+  .hero__marco {
+    position: relative;
+    display: grid;
+    /* minmax(0, 1fr): la tira del carrusel es más ancha que la pantalla y no debe estirar el marco. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    margin: clamp(1.25rem, 4vh, 2.5rem) var(--margen) 0;
+  }
+
+  .hero__marco > * {
+    grid-area: 1 / 1;
+  }
+
+  /* La foto se dimensiona como un cover hecho a mano (sin object-fit): su caja es la foto entera.
+     Así la intro la puede mover y escalar solo con transform, sin tocar el diseño: nada cambia de
+     lugar al terminar y Google no cuenta ningún salto (CLS). --px/--py: punto que queda centrado. */
+  .hero__fondo {
+    --px: 0.52;
+    --py: 0.5;
+    position: relative;
+    overflow: clip;
+    container-type: size;
+    border-radius: var(--radius);
+    background: var(--forja);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.3), 0 40px 80px -30px rgb(0 0 0 / 0.75);
+  }
+
+  .hero__fondo :global(.hero__fondo-foto) {
+    position: absolute;
+    width: max(100cqw, 100cqh * var(--ar));
+    height: max(100cqh, 100cqw / var(--ar));
+    left: calc((100cqw - max(100cqw, 100cqh * var(--ar))) * var(--px));
+    top: calc((100cqh - max(100cqh, 100cqw / var(--ar))) * var(--py));
+    max-width: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+    transform-origin: 0 0;
+  }
+
+  /* Sombra sobre la foto: oscurece los bordes para que el carrusel se despegue. */
+  .hero__velo {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 75% 70% at 50% 50%, transparent 35%, rgb(29 6 5 / 0.55) 100%),
+      linear-gradient(to bottom, rgb(29 6 5 / 0.35), transparent 30%, transparent 70%, rgb(29 6 5 / 0.45));
+    pointer-events: none;
+  }
+
+  /* En celular la foto es vertical: el anillo y la llama quedan un poco a la derecha. */
+  @media (max-width: 767px) {
+    .hero__fondo {
+      --px: 0.56;
+    }
+  }
+
+  /* ----------------------------------------------------------- carrusel -- */
+  /* Alto de cada tarjeta: --galH del marco, salvo que así quede más ancha que --galMaxW
+     (pasa con las apaisadas en celular); ahí se achica para que siempre asomen las vecinas. */
+  .gal {
+    --galH: 54%;
+    --galMaxW: 62vw;
+    position: relative;
+    z-index: 4;
+    overflow: clip;
+    display: flex;
+    align-items: center;
+    cursor: grab;
+    touch-action: pan-y pinch-zoom;
+    border-radius: var(--radius);
+  }
+
+  .gal:focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: -4px;
+  }
+
+  .gal.is-grabbing {
+    cursor: grabbing;
+  }
+
+  .gal__pista {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 100%;
+    width: max-content;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .gal__diapo {
+    position: relative;
+    display: block;
+    flex: none;
+    height: min(var(--galH), calc(var(--galMaxW) / var(--r)));
+    aspect-ratio: var(--r);
+    border-radius: var(--radius);
+    overflow: clip;
+    background: var(--color-surface);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.25), 0 30px 60px -24px rgb(0 0 0 / 0.7);
+    will-change: transform;
+    -webkit-user-drag: none;
+  }
+
+  .gal.is-dragging .gal__diapo {
+    pointer-events: none;
+  }
+
+  .gal__diapo :global(img),
+  .gal__diapo video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    border-radius: 0;
+    pointer-events: none;
+  }
+
+  .gal__diapo:focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: -4px;
+  }
+
+  @media (max-width: 767px) {
+    .gal {
+      --galH: 46%;
+      --galMaxW: 90vw; /* 5:4 a la misma altura que antes: la tarjeta ocupa casi todo el ancho */
+    }
+
+    .gal__pista {
+      gap: 0.875rem;
+    }
+
+    /* Sombra más corta: en una pantalla chica la larga ensucia el fondo. */
+    .gal__diapo {
+      box-shadow: 0 2px 4px rgb(0 0 0 / 0.25), 0 18px 36px -16px rgb(0 0 0 / 0.7);
+    }
+  }
+</style>
+
+<script>
+  import gsap from 'gsap';
+  import { CustomEase } from 'gsap/CustomEase';
+  import { CURVAS, INTRO as T } from '../../scripts/hero/tiempos';
+  import { crearGaleria } from '../../scripts/hero/galeria';
+
+  gsap.registerPlugin(CustomEase);
+  const curva = (nombre: keyof typeof CURVAS) => {
+    const [a, b, c, d] = CURVAS[nombre];
+    return CustomEase.create(`hero-${nombre}`, `M0,0 C${a},${b} ${c},${d} 1,1`);
+  };
+
+  const seccion = document.querySelector<HTMLElement>('[data-hero]');
+  if (seccion) {
+    const marco = seccion.querySelector<HTMLElement>('[data-hero-marco]')!;
+    const fondo = seccion.querySelector<HTMLElement>('[data-hero-fondo]')!;
+    const foto = fondo.querySelector<HTMLImageElement>('img');
+    const gal = seccion.querySelector<HTMLElement>('[data-gal]')!;
+    const titulo = seccion.querySelector<HTMLElement>('[data-hero-titulo]')!;
+    const flecha = seccion.querySelector<HTMLElement>('[data-hero-flecha]')!;
+    const galeria = crearGaleria(gal);
+    const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Espera la foto de fondo decodificada y que la página termine de cargar (los scripts de las
+    // otras secciones y las fotos del carrusel): si la intro arranca mientras tanto, esas tareas
+    // le roban cuadros y se traba en celular. Nunca más de esperaMaxima.
+    const cargada = new Promise<void>((r) => (document.readyState === 'complete' ? r() : addEventListener('load', () => r(), { once: true })));
+    const lista = (): Promise<unknown> =>
+      Promise.race([Promise.all([foto?.decode().catch(() => {}), cargada]), new Promise((r) => setTimeout(r, T.esperaMaxima * 1000))]);
+
+    // Las fotos del carrusel que no cargaron de entrada se piden apenas termina la intro: el pase
+    // es lento y llegan antes de entrar en pantalla.
+    // Siempre después de que termina de cargar la página: así no compiten con la foto de fondo.
+    const pedirFotos = () => {
+      const pedir = () => gal.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+      if (document.readyState === 'complete') pedir();
+      else addEventListener('load', pedir, { once: true });
+    };
+
+    const terminar = () => {
+      seccion.removeAttribute('data-intro');
+      // Solo transform y opacidad: ninguna caja cambia de lugar, así que no hay salto (CLS).
+      gsap.set([fondo, gal, flecha], { clearProps: 'transform,opacity,willChange' });
+      if (foto) gsap.set(foto, { clearProps: 'transform,willChange' });
+      gsap.set(seccion, { clearProps: '--rev' });
+      galeria.arrancar();
+      pedirFotos();
+    };
+
+    if (seccion.getAttribute('data-intro') !== 'espera' || scrollY > 40) {
+      // Sin intro de JS: en celular (la hace el CSS) o al recargar a mitad de página.
+      seccion.removeAttribute('data-intro');
+      galeria.arrancar();
+      pedirFotos();
+    } else if (reducido) {
+      lista().then(() => {
+        seccion.removeAttribute('data-intro');
+        gsap.from(seccion, { opacity: 0, duration: T.reducido, ease: 'none' });
+        galeria.arrancar();
+        pedirFotos();
+      });
+    } else {
+      lista().then(() => {
+        // Encuadre sin tocar el diseño. El marco (caja de la foto) queda siempre en su lugar y se
+        // anima solo con transform: arranca estirado hasta cubrir la pantalla debajo de la barra (W)
+        // y vuelve a su tamaño. Como esa escala no es pareja (ancho y alto distintos), la foto de
+        // adentro lleva la transformación inversa más la que la lleva de "cubrir la pantalla" a
+        // "cubrir el marco". Todo es transform: lo hace la placa de video y, al terminar, no queda
+        // nada que el navegador tenga que mover (sin salto, CLS 0).
+        const barra = document.querySelector<HTMLElement>('[data-navbar]')?.getBoundingClientRect().bottom ?? 0;
+        const m = marco.getBoundingClientRect();
+        const ancho = document.documentElement.clientWidth;
+        const alto = innerHeight;
+        const primera = gal.querySelector<HTMLElement>('[data-gal-diapo]')!.getBoundingClientRect();
+
+        type Rect = { l: number; t: number; w: number; h: number };
+        const V: Rect = { l: 0, t: barra, w: ancho, h: alto - barra }; // pantalla bajo la barra
+        const M: Rect = { l: m.left, t: m.top, w: m.width, h: m.height }; // el marco
+        const conFoto = !!foto && foto.naturalWidth > 0;
+        const f0 = foto?.getBoundingClientRect();
+        const CM: Rect = f0 ? { l: f0.left, t: f0.top, w: f0.width, h: f0.height } : M; // la foto cubriendo el marco
+        const estilo = getComputedStyle(fondo);
+        const px = parseFloat(estilo.getPropertyValue('--px')) || 0.5;
+        const py = parseFloat(estilo.getPropertyValue('--py')) || 0.5;
+        const e = Math.max(V.w / CM.w, V.h / CM.h);
+        const CV: Rect = { w: CM.w * e, h: CM.h * e, l: V.l + (V.w - CM.w * e) * px, t: V.t + (V.h - CM.h * e) * py }; // cubriendo la pantalla
+        const P = { x: V.l + V.w / 2, y: V.t + V.h / 2 };
+        const mezcla = (a: Rect, b: Rect, k: number): Rect => ({ l: a.l + (b.l - a.l) * k, t: a.t + (b.t - a.t) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k });
+
+        // z: zoom (de T.zoom.desde a 1); k: encuadre (0 = pantalla, 1 = marco).
+        const estado = { z: T.zoom.desde, k: 0 };
+        const pintar = () => {
+          const W = mezcla(V, M, estado.k);
+          const sx = W.w / M.w;
+          const sy = W.h / M.h;
+          const tx = W.l - M.l;
+          const ty = W.t - M.t;
+          fondo.style.transform = `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})`;
+          if (!conFoto || !foto) return;
+          const b = mezcla(CV, CM, estado.k);
+          const C = { l: P.x + estado.z * (b.l - P.x), t: P.y + estado.z * (b.t - P.y), w: b.w * estado.z, h: b.h * estado.z };
+          const gx = (C.l - M.l - tx) / sx - (CM.l - M.l);
+          const gy = (C.t - M.t - ty) / sy - (CM.t - M.t);
+          foto.style.transform = `translate(${gx}px, ${gy}px) scale(${C.w / (sx * CM.w)}, ${C.h / (sy * CM.h)})`;
+        };
+
+        const palabras = Array.from(titulo.querySelectorAll<HTMLElement>('[data-hero-palabra]'));
+
+        gsap.set(seccion, { '--rev': 0 });
+        fondo.style.transformOrigin = '0 0';
+
+
+        pintar();
+        gsap.set(gal, { y: alto - primera.top });
+        gsap.set(palabras, { yPercent: 120 });
+        gsap.set(flecha, { y: 12, opacity: 0 });
+        seccion.setAttribute('data-intro', 'corre');
+
+        const tl = gsap.timeline({ paused: true });
+        tl.to(seccion, { '--rev': 1, duration: T.cortina.duracion, ease: curva('cortina') }, T.cortina.inicio)
+          .add(() => seccion.setAttribute('data-intro', 'encuadre'), T.cortina.inicio + T.cortina.duracion)
+          .to(estado, { z: 1, duration: T.zoom.duracion, ease: curva('zoom'), onUpdate: pintar }, T.zoom.inicio)
+          .to(estado, { k: 1, duration: T.encuadre.duracion, ease: curva('flip'), onUpdate: pintar }, T.encuadre.inicio)
+          .to(gal, { y: 0, duration: T.carrusel.duracion, ease: curva('flip') }, T.carrusel.inicio)
+          .to(palabras, { yPercent: 0, duration: T.titulo.duracion, stagger: T.titulo.escalonado, ease: curva('palabras') }, T.titulo.inicio)
+          .to(flecha, { y: 0, opacity: 1, duration: T.flecha.duracion, ease: curva('flip') }, T.flecha.inicio);
+
+        // Si cambia el ANCHO de la ventana en plena intro (girar el celular, achicar la ventana),
+        // salta al final. Solo el ancho: en celular el alto cambia solo cuando aparece o se
+        // esconde la barra del navegador, y eso no debe cortar la intro.
+        const anchoInicial = innerWidth;
+        const alCambiar = () => {
+          if (innerWidth === anchoInicial) return;
+          removeEventListener('resize', alCambiar);
+          if (tl.isActive()) tl.progress(1);
+        };
+        addEventListener('resize', alCambiar);
+        tl.eventCallback('onComplete', () => {
+          removeEventListener('resize', alCambiar);
+          terminar();
+        });
+        // Arranca dos cuadros después: deja que el navegador termine de pintar lo que se acaba de
+        // preparar (texto partido, foto ubicada) y el primer cuadro de la intro no da un tirón.
+        requestAnimationFrame(() => requestAnimationFrame(() => tl.play()));
+      });
+    }
+  }
+</script>

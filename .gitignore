@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.astro/
+
+# Fotos originales sin procesar (las de la web son las copias con nombre en cada carpeta)
+imagenes/originales/
+
+# Capturas de verificación del skill scroll-craft
+scrollcraft/lab/
+scrollcraft/builds/*/lab/
+
+# Fotos crudas bajadas de Drive (las elegidas se copian procesadas a imagenes/)
+fotos-drive/
+
+# Bases del hackathon (documento de la organización, no es parte del sitio)
+Bases-Hackaton-*.pdf
+
+# Capturas para la entrega del hackathon (van a la carpeta de Drive)
+capturas-entrega/
+SEO-prompts-claude-code.md

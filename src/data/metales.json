@@ -1,0 +1,52 @@
+{
+  "fuentes": {
+    "dolar": "Dólar oficial Banco Nación, venta (dolarapi.com)",
+    "metales": "Precio internacional spot (gold-api.com)"
+  },
+  "historial": [
+    {
+      "fecha": "2026-10-16",
+      "actualizado": "2026-10-16T22:20:23.866Z",
+      "dolarVenta": 1535,
+      "plata925": 2607.35,
+      "oro18k": 154202.03,
+      "usdOnza": {
+        "plata": 57.116001,
+        "oro": 4166.100098
+      }
+    },
+    {
+      "fecha": "2026-10-19",
+      "actualizado": "2026-10-19T16:20:34.158Z",
+      "dolarVenta": 1540,
+      "plata925": 2629.21,
+      "oro18k": 153913.35,
+      "usdOnza": {
+        "plata": 57.408001,
+        "oro": 4144.799805
+      }
+    },
+    {
+      "fecha": "2026-10-23",
+      "actualizado": "2026-10-23T22:04:53.544Z",
+      "dolarVenta": 1550,
+      "plata925": 2491.31,
+      "oro18k": 149384.99,
+      "usdOnza": {
+        "plata": 54.046001,
+        "oro": 3996.899902
+      }
+    },
+    {
+      "fecha": "2026-10-30",
+      "actualizado": "2026-10-30T14:26:33.799Z",
+      "dolarVenta": 1560,
+      "plata925": 2283.91,
+      "oro18k": 146451.72,
+      "usdOnza": {
+        "plata": 49.229,
+        "oro": 3893.300049
+      }
+    }
+  ]
+}
