@@ -1,9 +1,12 @@
-// Geometría del anillo sello, calculada en el navegador (no se descarga ningún modelo).
+// Geometría de las piezas (anillo sello, medalla y dije), calculada en el navegador (no se descarga ningún modelo).
 // La pieza se describe como un campo de distancias (aro + cabeza − dedo − rebaje del frente)
 // y se convierte en malla con "surface nets". Las normales salen del campo: quedan exactas.
 // Medidas en milímetros. El eje del dedo es Z; el frente del sello mira a +Y.
 
-export type Forma = 'redondo' | 'ovalado' | 'cuadrado' | 'escudo' | Banda;
+export type Contorno = 'redondo' | 'ovalado' | 'cuadrado' | 'escudo';
+// Medallas y dijes: la cara del sello, con el mismo contorno y el mismo grabado, sin el aro.
+export type Colgante = `${'medalla' | 'dije'}-${Contorno}`;
+export type Forma = Contorno | Colgante | Banda;
 // Piezas del laboratorio: bandas sin sello, recreadas a partir de las fotos de la resina.
 export type Banda = 'opus' | 'prisma';
 
@@ -29,7 +32,7 @@ const minSuave = (a: number, b: number, k: number) => {
 const maxSuave = (a: number, b: number, k: number) => -minSuave(-a, -b, k);
 
 // Contorno del frente, visto desde arriba (x: ancho; z: hacia la punta del dedo es negativo).
-export const contornos: Record<Forma, (x: number, z: number) => number> = {
+export const contornos: Record<Contorno | Banda, (x: number, z: number) => number> = {
   redondo: (x, z) => Math.hypot(x, z) - 7.4,
   ovalado: (x, z) => (Math.hypot(x / 6.5, z / 8.2) - 1) * 6.9,
   opus: () => 5,
@@ -71,7 +74,30 @@ const prisma = (x: number, y: number, z: number) => {
   return maxSuave(Math.max(rombo, cara, Math.abs(z) - 3.9), DEDO - r, 0.3);
 };
 
+export const esColgante = (forma: string): forma is Colgante => /^(medalla|dije)-/.test(forma);
+export const contornoDe = (forma: Forma) => contornos[(esColgante(forma) ? forma.split('-')[1] : forma) as Contorno | Banda];
+
+// El centro de la pieza: alrededor de este punto gira.
+export const MEDIO_COLGANTE = ALTO_FRENTE - 1.1;
+const TOPE: Record<Contorno, number> = { redondo: -7.4, ovalado: -8.2, cuadrado: -6.9, escudo: -6.9 };
+
+const colgante = (forma: Colgante) => {
+  const contorno = contornoDe(forma);
+  const conArgolla = forma.startsWith('dije');
+  const za = TOPE[forma.split('-')[1] as Contorno] - 1.2; // centro de la argolla
+  return (x: number, y: number, z: number) => {
+    const h = y - MEDIO_COLGANTE;
+    let d = maxSuave(contorno(x, z), Math.abs(h) - 1.1, 0.8);
+    if (!conArgolla) return d;
+    // La argolla fija, soldada al borde, y el pasador por donde va la cadena.
+    d = minSuave(d, Math.hypot(Math.hypot(x, z - za) - 1.7, h) - 0.5, 0.5);
+    const pasador = maxSuave(Math.abs(Math.hypot(h, z - za + 2.7) - 1.9) - 0.36, Math.abs(x) - 1, 0.3);
+    return Math.min(d, pasador);
+  };
+};
+
 const campo = (forma: Forma) => {
+  if (esColgante(forma)) return colgante(forma);
   if (forma === 'opus') return opus;
   if (forma === 'prisma') return prisma;
   const contorno = contornos[forma];
@@ -98,10 +124,12 @@ const campo = (forma: Forma) => {
   };
 };
 
-export const generarAnillo = (forma: Forma, celda = 0.24): Malla => {
+export const generarAnillo = (forma: Forma, detalle = 0.24): Malla => {
   const f = campo(forma);
-  const min = [-14, -11.8, -9.4];
-  const max = [14, 13.2, 9.4];
+  const chata = esColgante(forma);
+  const celda = chata ? detalle * 0.7 : detalle; // la argolla es fina
+  const min = chata ? [-9.4, 8.2, -15.6] : [-14, -11.8, -9.4];
+  const max = chata ? [9.4, 14.4, 10.2] : [14, 13.2, 9.4];
   const n = min.map((m, i) => Math.ceil((max[i] - m) / celda) + 1);
   const [nx, ny, nz] = n;
   const valores = new Float32Array(nx * ny * nz).fill(1);
@@ -125,7 +153,7 @@ export const generarAnillo = (forma: Forma, celda = 0.24): Malla => {
   const pos: number[] = [];
   const nor: number[] = [];
   const bor: number[] = [];
-  const contorno = contornos[forma];
+  const contorno = contornoDe(forma);
   const ind: number[] = [];
   const h = 0.02;
   const esquinas = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1];

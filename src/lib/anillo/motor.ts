@@ -5,7 +5,7 @@
 // cera, llena el hueco de metal líquido y lo deja enfriar. El boceto es un dibujo: no gira.
 // Solo dibuja cuando hay algo que mover y el lienzo está en pantalla.
 import type { Forma, Malla } from './geometria';
-import { ALTO_FRENTE, RADIO_GRABADO, contornos } from './geometria';
+import { ALTO_FRENTE, MEDIO_COLGANTE, RADIO_GRABADO, contornos, esColgante } from './geometria';
 import { alturasDe, LADO, type Simbolo } from './grabado';
 
 export type Metal = 'plata' | 'oro' | 'alpaca' | 'bronce';
@@ -19,9 +19,9 @@ const F0: Record<Metal, [number, number, number]> = {
 
 const VERT = `#version 300 es
 in vec3 aPos; in vec3 aNor; in vec3 aBor;
-uniform mat4 uVP; uniform mat3 uRot;
+uniform mat4 uVP; uniform mat3 uRot; uniform vec3 uCentro;
 out vec3 vPos; out vec3 vObj; out vec3 vNor; out vec3 vNorObj; out vec4 vClip; out vec3 vBor;
-void main(){ vBor=aBor; vObj=aPos; vNorObj=aNor; vPos=uRot*aPos; vNor=uRot*aNor; vClip=uVP*vec4(vPos,1.); gl_Position=vClip; }`;
+void main(){ vBor=aBor; vObj=aPos; vNorObj=aNor; vPos=uRot*(aPos-uCentro); vNor=uRot*aNor; vClip=uVP*vec4(vPos,1.); gl_Position=vClip; }`;
 
 const FRAG = `#version 300 es
 precision highp float;
@@ -268,7 +268,7 @@ export interface Opciones {
   escala?: number; // cuánto del alto del lienzo ocupa la pieza
   centrar?: boolean; // la mantiene centrada a lo alto, gire como gire
   soplete?: boolean; // el puntero calienta el metal
-  arrastrable?: boolean;
+  arrastrable?: boolean; // solo con mouse: en el celular la pieza se mueve sola
   claro?: boolean; // va sobre fondo claro
   vaiven?: number; // giro lento de reposo
   corrido?: [number, number]; // corre la pieza del centro, en medios lienzos
@@ -319,6 +319,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
   const reducido = matchMedia('(prefers-reduced-motion: reduce)');
   const chico = matchMedia('(max-width: 767px)').matches;
   const celda = chico ? 0.3 : 0.24;
+  const tactil = matchMedia('(max-width: 767px), (pointer: coarse)');
 
   let prog: WebGLProgram;
   let u: Record<string, WebGLUniformLocation | null> = {};
@@ -385,7 +386,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
   const grabar = () => {
     gl.bindTexture(gl.TEXTURE_2D, textura);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, LADO, LADO, 0, gl.RED, gl.UNSIGNED_BYTE, alturasDe(o.simbolo, o.forma !== 'redondo'));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, LADO, LADO, 0, gl.RED, gl.UNSIGNED_BYTE, alturasDe(o.simbolo, !o.forma.endsWith('redondo')));
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -521,12 +522,15 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
       sy * cx, -sx, cy * cx,
     ];
     const D = 78;
-    const f = (D / 13.6) * o.escala * Math.min(1, asp);
+    // Medallas y dijes giran sobre su propio centro y, sin el aro, se ven más de cerca.
+    const chata = esColgante(formaPuesta);
+    const conArgolla = formaPuesta.startsWith('dije');
+    const f = (D / 13.6) * o.escala * (chata ? (conArgolla ? 1.12 : 1.55) : 1) * Math.min(1, asp);
     const cerca = 40, lejos = 120;
     const VP = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (cerca + lejos) / (cerca - lejos), -1, 0, 0, 0, 0];
     VP[14] = -D * VP[10] + (2 * cerca * lejos) / (cerca - lejos);
     VP[15] = D;
-    if (o.centrar) {
+    if (o.centrar && !chata) {
       // El eje de giro es el hueco del dedo, no el medio de la pieza: se mide el alto que ocupa
       // en esta pose y se corre, para que entre entera en cualquier posición.
       let min = 99, max = -99;
@@ -549,6 +553,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
     gl.uniformMatrix4fv(u.uVP, false, VP);
     gl.uniformMatrix3fv(u.uRot, false, R);
     gl.uniform3f(u.uCam, 0, 0, D);
+    gl.uniform3f(u.uCentro, 0, chata ? MEDIO_COLGANTE : 0, conArgolla ? -3.1 : 0);
     gl.uniform3fv(u.uF0, color);
     gl.uniform1f(u.uMate, mate);
     gl.uniform1f(u.uA, desde);
@@ -707,10 +712,10 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
 
   if (o.arrastrable) {
     let px = 0, py = 0, pt = 0;
-    lienzo.style.touchAction = 'pan-y';
-    lienzo.style.cursor = libre() < 0.9 ? 'default' : 'grab';
+    if (!tactil.matches) lienzo.style.touchAction = 'pan-y';
+    lienzo.style.cursor = tactil.matches || libre() < 0.9 ? 'default' : 'grab';
     lienzo.addEventListener('pointerdown', (e) => {
-      if (e.button || libre() < 0.9) return;
+      if (e.button || tactil.matches || e.pointerType === 'touch' || libre() < 0.9) return;
       agarrado = true;
       [px, py, pt] = [e.clientX, e.clientY, e.timeStamp];
       impulso[0] = impulso[1] = 0;
@@ -739,7 +744,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
     lienzo.addEventListener('pointercancel', soltar);
     lienzo.addEventListener('keydown', (e) => {
       const d = { ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, -0.2], ArrowDown: [0, 0.2] }[e.key];
-      if (!d || libre() < 0.9) return;
+      if (!d || tactil.matches || libre() < 0.9) return;
       e.preventDefault();
       destino[0] += d[0];
       destino[1] = Math.max(-1.5, Math.min(1.3, destino[1] + d[1]));
@@ -793,7 +798,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
     estado: (a, b, m) => {
       if (a === desde && b === hasta && m === mezcla) return;
       [desde, hasta, mezcla] = [a, b, m];
-      if (o.arrastrable && !agarrado) lienzo.style.cursor = libre() < 0.9 ? 'default' : 'grab';
+      if (o.arrastrable && !agarrado) lienzo.style.cursor = tactil.matches || libre() < 0.9 ? 'default' : 'grab';
       pedir();
     },
     nube: (d, p) => {

@@ -102,11 +102,19 @@ export const portada = {
 // "Grabá tu símbolo": el probador de sellos. Lo elegido sale escrito en el mensaje de WhatsApp.
 export const simbolo = {
   titulo: 'Grabá tu símbolo',
-  bajada: 'Tus iniciales, un dibujo o el logo de tu grupo. Miralo en el sello antes de pedirlo.',
-  visor: 'Vista del anillo sello con tu símbolo. Con las flechas del teclado lo girás.',
-  pista: 'Arrastralo para girarlo.',
-  frente: 'Ver de frente',
-  sinJs: 'Para ver el anillo hace falta JavaScript. Si no, mandanos tu símbolo por WhatsApp.',
+  bajada: 'Tus iniciales, un dibujo o el logo de tu grupo, en un anillo, una medalla o un dije. Miralo antes de pedirlo.',
+  visor: 'Vista de la pieza con tu símbolo. En la compu, con las flechas del teclado la girás.',
+  pista: 'Arrastrá la pieza para girarla.',
+  sinJs: 'Para ver la pieza hace falta JavaScript. Si no, mandanos tu símbolo por WhatsApp.',
+  pieza: 'Pieza',
+  // `como` es la forma en que la nombra el mensaje.
+  piezas: [
+    { id: 'sello', nombre: 'Anillo sello', como: 'un anillo sello' },
+    { id: 'medalla', nombre: 'Medalla', como: 'una medalla' },
+    { id: 'dije', nombre: 'Dije', como: 'un dije' },
+  ],
+  // En el celular las opciones van de a una.
+  pasos: { cuenta: 'Paso {n} de {total}', anterior: 'Atrás', siguiente: 'Siguiente' },
   letras: 'Tus iniciales',
   ejemplo: 'JM',
   dibujos: 'O un dibujo',
@@ -133,7 +141,7 @@ export const simbolo = {
   enviar: 'Pedirlo por WhatsApp',
   // Lo que va entre llaves lo completa el probador con lo elegido.
   mensaje: {
-    base: 'Hola, quiero un anillo sello {forma} en {metal}, {terminacion}',
+    base: 'Hola, quiero {pieza} {forma} en {metal}, {terminacion}',
     letra: ', con la letra {valor}.',
     letras: ', con las letras {valor}.',
     dibujo: ', con este dibujo: {valor}.',
@@ -227,19 +235,6 @@ export const recorrido = {
     },
   ] satisfies { titulo: [string] | [string, string]; texto: string; foto: Foto }[] as { titulo: string[]; texto: string; foto: Foto }[],
   enlace: { texto: 'Ver el proceso completo', href: '/taller' },
-};
-
-// La pieza terminada, entre las frases y los casos.
-export const factum = {
-  fotoFinal: {
-    archivo: 'proceso/5-terminacion',
-    alt: 'Dos anillos sello con escudo terminados y pulidos a mano',
-    etiqueta: 'Pieza terminada',
-  } satisfies Foto,
-  pieFoto: 'Recién salida del banco.',
-  // Latín de inscripción: "hecho a mano". Se talla letra por letra sobre la foto final.
-  inscripcion: 'FACTVM · MANV',
-  selloTexto: 'VULCAN · TALLER · CABA · HECHO A MANO ·',
 };
 
 export const vitrina = {
