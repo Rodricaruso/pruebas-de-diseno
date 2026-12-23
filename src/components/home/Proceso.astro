@@ -1,10 +1,9 @@
 ---
 // El proceso: el mismo anillo pasa por las seis etapas del taller mientras se baja. El dibujo está
-// fijo; desde el modelo se puede girar. Se imprime capa por capa y se funde a la cera perdida.
-// A la izquierda, los nombres (también sirven para saltar); a la derecha, la foto real de esa
-// etapa y su texto. Sin JS se lee como una lista de pasos con sus fotos.
+// fijo; desde el modelo se puede girar (en la compu). Se imprime capa por capa y se funde a la cera perdida.
+// A la izquierda, los nombres (también sirven para saltar); a la derecha, el texto de
+// esa etapa. Sin JS se lee como una lista de pasos.
 import { recorrido } from '../../content';
-import Foto from '../Foto.astro';
 const { pasos } = recorrido;
 ---
 
@@ -22,10 +21,7 @@ const { pasos } = recorrido;
               <button type="button" data-ir={i} aria-current={i === 0 ? 'step' : undefined}>{paso.titulo[0]}</button>
             </h3>
             <div class="paso__detalle">
-              <Foto foto={paso.foto} proporcion="4 / 3" sizes="(min-width: 900px) 24rem, 40vw" />
-              <div class="paso__texto">
-                <p>{paso.texto}</p>
-              </div>
+              <p>{paso.texto}</p>
             </div>
           </li>
         ))}
@@ -92,9 +88,8 @@ const { pasos } = recorrido;
   }
 
   .paso__detalle {
-    display: grid;
-    gap: var(--space-4);
     max-width: 24rem;
+    font-size: var(--text-lead);
   }
 
   .proceso__enlace {
@@ -234,19 +229,13 @@ const { pasos } = recorrido;
       left: var(--gutter);
       right: var(--gutter);
       top: calc(60svh + 4.25rem);
-      max-width: none;
-      grid-template-columns: 6.5rem 1fr;
-      align-items: start;
+      max-width: 30rem;
     }
 
     .viva .proceso__enlace {
       position: absolute;
       left: var(--gutter);
       bottom: max(1rem, 2svh);
-    }
-
-    .viva .paso__detalle :global(.foto) {
-      aspect-ratio: 4 / 5;
     }
   }
 </style>
@@ -259,7 +248,9 @@ const { pasos } = recorrido;
   if (seccion && lienzo) {
     seccion.classList.add('viva');
     const ancho = matchMedia('(min-width: 900px)');
-    const anillo = crearAnillo(lienzo, { estado: 0, pose: [0.95, 0.35, -0.1], escala: ancho.matches ? 0.66 : 0.84, vaiven: 0.1, arrastrable: true });
+    // En ventanas angostas la pieza se achica: no pisa los nombres ni el texto.
+    const escala = () => (ancho.matches ? 0.66 * Math.min(1, lienzo.clientWidth / lienzo.clientHeight / 1.7) : 0.84);
+    const anillo = crearAnillo(lienzo, { estado: 0, pose: [0.95, 0.35, -0.1], escala: escala(), vaiven: 0.1, arrastrable: true });
     if (!anillo) seccion.classList.remove('viva');
     else {
       const pasos = [...seccion.querySelectorAll<HTMLElement>('[data-paso-proceso]')];
@@ -299,7 +290,10 @@ const { pasos } = recorrido;
         }
       };
       addEventListener('scroll', mover, { passive: true });
-      addEventListener('resize', mover);
+      addEventListener('resize', () => {
+        anillo.ajustar({ escala: escala() });
+        mover();
+      });
       mover();
       botones.forEach((b, k) =>
         b.addEventListener('click', () => scrollTo({ top: seccion.offsetTop + (alto() * (inicio[k] + quieta[k] * 0.4)) / total })),

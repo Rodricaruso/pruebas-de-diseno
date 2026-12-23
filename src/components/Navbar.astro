@@ -1,6 +1,7 @@
 ---
 import { menu, textosUI } from '../content';
 import Logo from './Logo.astro';
+import PuntosLab from './PuntosLab.astro';
 import BotonContacto from './BotonContacto.astro';
 
 // Marca la página en la que se está. Los enlaces a anclas de la home (/#...) no cuentan.
@@ -32,7 +33,7 @@ const { volver, ocultable = false, sobrePortada = false } = Astro.props;
 
     <nav class="navbar__menu" aria-label="Principal">
       <ul>
-        {menu.map((item) => <li><a href={item.href} aria-current={actual(item.href)}>{item.texto}</a></li>)}
+        {menu.map((item) => <li><a href={item.href} aria-current={actual(item.href)} class:list={{ 'a-lab': item.href === '/laboratorio' }}>{item.href === '/laboratorio' && <PuntosLab />}{item.texto}</a></li>)}
       </ul>
     </nav>
 
@@ -54,7 +55,7 @@ const { volver, ocultable = false, sobrePortada = false } = Astro.props;
 
   <nav id="menu-movil" class="menu-movil" aria-label="Principal" hidden>
     <ul class="contenedor">
-      {menu.map((item) => <li><a href={item.href} aria-current={actual(item.href)}>{item.texto}</a></li>)}
+      {menu.map((item) => <li><a href={item.href} aria-current={actual(item.href)} class:list={{ 'a-lab': item.href === '/laboratorio' }}>{item.href === '/laboratorio' && <PuntosLab />}{item.texto}</a></li>)}
     </ul>
   </nav>
 </header>
@@ -181,6 +182,13 @@ const { volver, ocultable = false, sobrePortada = false } = Astro.props;
   .navbar__menu a:hover,
   .menu-movil a:hover {
     color: var(--color-accent);
+  }
+
+  /* El laboratorio es otro lugar: lleva su color y sus puntos. */
+  .navbar__menu a.a-lab,
+  .menu-movil a.a-lab {
+    gap: var(--space-2);
+    color: var(--lab-luz);
   }
 
   .navbar__menu a[aria-current='page'],

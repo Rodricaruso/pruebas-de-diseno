@@ -1,0 +1,47 @@
+---
+// El ícono del laboratorio: un anillo hecho de puntos. Cada tanto se suelta y se vuelve a armar,
+// como las piezas de la página. Al señalarlo se abre.
+const puntos = Array.from({ length: 9 }, (_, i) => (i * 360) / 9);
+---
+
+<svg class="puntos-lab" viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true" focusable="false" data-puntos-lab>
+  {puntos.map((a, i) => <g transform={`rotate(${a})`}><circle cy="-6.5" r="1.5" style={`--i:${i}`} /></g>)}
+</svg>
+
+<style>
+  .puntos-lab {
+    flex: none;
+    overflow: visible;
+    fill: currentColor;
+  }
+
+  circle {
+    transition: transform 350ms var(--ease-out);
+    animation: soltar 9s calc(var(--i) * 45ms + 2s) infinite;
+  }
+
+  /* Quieto casi todo el tiempo: se mueve algo más de un segundo cada nueve. */
+  @keyframes soltar {
+    0%,
+    13%,
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+
+    5% {
+      translate: 0 -4px;
+      rotate: 34deg;
+    }
+  }
+
+  :global(a:hover) > .puntos-lab circle {
+    transform: translateY(-2.5px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    circle {
+      animation: none;
+    }
+  }
+</style>

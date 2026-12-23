@@ -1,7 +1,7 @@
 ---
 // "Grabá tu símbolo": el visitante pone sus iniciales, elige un dibujo o sube su logo y lo ve
-// en relieve sobre el sello, en el metal que quiera. La imagen no sale de su dispositivo.
-// Lo que arma sale escrito en el mensaje de WhatsApp.
+// en relieve sobre un anillo sello, una medalla o un dije, en el metal que quiera. La imagen no sale de su dispositivo.
+// Lo que arma sale escrito en el mensaje de WhatsApp. En pantallas angostas las opciones van de a un paso.
 import { simbolo as t, sitio } from '../../content';
 import { enlaceConMensaje } from '../../lib/whatsapp';
 import { dibujos } from '../../lib/anillo/grabado';
@@ -22,11 +22,29 @@ const formas = {
 
     <div class="simbolo__visor">
       <canvas tabindex="0" role="img" aria-label={t.visor} data-simbolo-lienzo></canvas>
-      <p class="simbolo__pista"><span>{t.pista}</span> <button class="simbolo__frente" type="button" data-simbolo-frente>{t.frente}</button></p>
+      <p class="simbolo__pista">{t.pista}</p>
       <noscript><p>{t.sinJs}</p></noscript>
     </div>
 
     <form class="simbolo__mesa" data-simbolo-form>
+      <div class="simbolo__avance" data-simbolo-avance data-cuenta={t.pasos.cuenta}>
+        <p aria-live="polite"></p>
+        <span class="simbolo__barra" aria-hidden="true"><i></i></span>
+      </div>
+
+      <fieldset class="campo" data-simbolo-paso>
+        <legend class="campo__nombre">{t.pieza}</legend>
+        <div class="simbolo__opciones simbolo__opciones--tres">
+          {t.piezas.map((p, i) => (
+            <label class="ficha-op">
+              <input type="radio" name="pieza" value={p.id} data-como={p.como} checked={i === 0} />
+              <span>{p.nombre}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="simbolo__paso" data-simbolo-paso>
       <div class="campo">
         <label class="campo__nombre" for="simbolo-letras">{t.letras}</label>
         <input id="simbolo-letras" name="letras" class="simbolo__letras" type="text" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder={t.ejemplo} />
@@ -48,8 +66,9 @@ const formas = {
         </div>
         <p id="simbolo-privado" class="campo__nota" data-simbolo-aviso aria-live="polite">{t.privado}</p>
       </fieldset>
+      </div>
 
-      <fieldset class="campo">
+      <fieldset class="campo" data-simbolo-paso>
         <legend class="campo__nombre">{t.forma}</legend>
         <div class="simbolo__opciones">
           {t.formas.map((f, i) => (
@@ -61,7 +80,7 @@ const formas = {
         </div>
       </fieldset>
 
-      <fieldset class="campo">
+      <fieldset class="campo" data-simbolo-paso>
         <legend class="campo__nombre">{t.metal}</legend>
         <div class="simbolo__opciones">
           {t.metales.map((m, i) => (
@@ -73,6 +92,7 @@ const formas = {
         </div>
       </fieldset>
 
+      <div class="simbolo__paso" data-simbolo-paso>
       <fieldset class="campo">
         <legend class="campo__nombre">{t.terminacion}</legend>
         <div class="simbolo__opciones">
@@ -85,6 +105,12 @@ const formas = {
       <div class="simbolo__acciones">
         <a class="boton boton--principal" href={enlaceConMensaje('Hola, quiero un anillo sello.')} target="_blank" rel="noopener" data-ref="web-simbolo" data-simbolo-enviar>{t.enviar}</a>
         <button class="boton boton--secundario" type="button" data-simbolo-guardar>{t.guardar}</button>
+      </div>
+      </div>
+
+      <div class="simbolo__nav">
+        <button class="boton boton--secundario" type="button" data-simbolo-anterior>{t.pasos.anterior}</button>
+        <button class="boton boton--principal" type="button" data-simbolo-siguiente>{t.pasos.siguiente}</button>
       </div>
     </form>
   </div>
@@ -133,22 +159,16 @@ const formas = {
     margin-inline: auto;
   }
 
-  .simbolo__frente {
-    min-height: var(--tactil);
-    padding: 0 var(--space-2);
-    border: 0;
-    background: none;
-    color: var(--color-text);
-    font: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
-    cursor: pointer;
-  }
-
-  .simbolo__mesa {
+  .simbolo__mesa,
+  .simbolo__paso {
     display: grid;
     gap: 1.125rem;
     align-content: center;
+  }
+
+  .simbolo__avance,
+  .simbolo__nav {
+    display: none;
   }
 
   .campo {
@@ -270,31 +290,118 @@ const formas = {
     background: radial-gradient(circle at 34% 28%, var(--l), var(--m) 45%, var(--s));
   }
 
-  /* Celular: el anillo queda a la vista mientras se eligen las opciones de abajo. */
+  /* La pieza se gira solo con mouse. */
+  @media (max-width: 767px), (pointer: coarse) {
+    .simbolo__pista {
+      display: none;
+    }
+  }
+
+  /* Celular: una opción por vez. La pieza, el paso y los botones entran juntos en la pantalla. */
   @media (max-width: 1023px) {
-    .simbolo__visor {
-      position: sticky;
-      top: 72px;
-      z-index: 2;
-      margin-inline: calc(var(--gutter) * -1);
-      background: linear-gradient(#240d0a 88%, rgb(36 13 10 / 0));
-      padding-bottom: var(--space-3);
+    .simbolo__grilla {
+      gap: var(--space-5);
     }
 
     .simbolo__visor canvas {
       height: 34svh;
     }
 
-    /* En el celular queda solo el botón, sobre la esquina del visor. */
-    .simbolo__pista span {
+    @media (max-height: 700px) {
+      .simbolo__visor canvas {
+        height: 30svh;
+      }
+    }
+
+    .por-pasos .simbolo__mesa {
+      width: 100%;
+      max-width: 34rem;
+      margin-inline: auto;
+      align-content: start;
+    }
+
+    .por-pasos [data-simbolo-paso] {
+      min-height: 13.75rem;
+      align-content: start;
+    }
+
+    .por-pasos [data-simbolo-paso]:not(.actual) {
       display: none;
     }
 
-    .simbolo__pista {
-      position: absolute;
-      right: calc(var(--gutter) - var(--space-2));
-      bottom: var(--space-2);
+    .por-pasos .simbolo__opciones {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2);
     }
+
+    .por-pasos .simbolo__opciones .ficha-op > span {
+      width: 100%;
+      min-height: 56px;
+    }
+
+    .por-pasos .simbolo__opciones--tres {
+      grid-template-columns: 1.25fr 1fr 1fr;
+    }
+
+    .por-pasos .simbolo__opciones--tres .ficha-op > span {
+      justify-content: center;
+      padding-inline: var(--space-2);
+    }
+
+    /* Los dibujos y "Subir mi logo" entran en un solo renglón. */
+    .por-pasos .simbolo__dibujos {
+      gap: 6px;
+    }
+
+    .por-pasos .ficha-op--dibujo > span {
+      width: 48px;
+    }
+
+    .por-pasos .ficha-op--subir > span {
+      padding-inline: var(--space-2);
+      white-space: nowrap;
+    }
+
+    .por-pasos .simbolo__acciones > * {
+      flex: 1 1 100%;
+    }
+
+    .por-pasos .simbolo__avance {
+      display: grid;
+      gap: var(--space-2);
+      font-size: var(--text-small);
+      color: var(--color-text-muted);
+    }
+
+    .por-pasos .simbolo__nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3);
+    }
+
+    .simbolo__nav [hidden] {
+      display: none;
+    }
+
+    .simbolo__nav:has([hidden]) > * {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .simbolo__barra {
+    display: block;
+    height: 2px;
+    background: var(--color-border-strong);
+  }
+
+  .simbolo__barra i {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+    transform: scaleX(var(--avance, 0));
+    transform-origin: left;
+    transition: transform var(--dur-4) var(--ease-out);
   }
 
   @media (min-width: 1024px) {
@@ -319,7 +426,7 @@ const formas = {
 
 <script>
   import { crearAnillo, type Metal } from '../../lib/anillo/motor';
-  import type { Forma } from '../../lib/anillo/geometria';
+  import type { Contorno, Forma } from '../../lib/anillo/geometria';
   import { desdeImagen, type IdDibujo, type Simbolo } from '../../lib/anillo/grabado';
 
   const seccion = document.querySelector<HTMLElement>('[data-simbolo]');
@@ -340,6 +447,16 @@ const formas = {
     let detalle = frases.nada;
 
     const elegido = (n: string) => form.querySelector<HTMLInputElement>(`[name=${n}]:checked`);
+    const pieza = () => elegido('pieza')!.value as 'sello' | 'medalla' | 'dije';
+    const forma = (): Forma => {
+      const c = elegido('forma')!.value as Contorno;
+      const p = pieza();
+      return p === 'sello' ? c : `${p}-${c}`;
+    };
+    // El anillo se ve desde arriba; la medalla y el dije, casi de frente.
+    const pose = (): [number, number, number] => (pieza() === 'sello' ? [1.16, 0.28, -0.06] : [1.42, 0.3, 0]);
+    // Donde no se puede girar con el mouse, el giro solo es más amplio.
+    const vaiven = matchMedia('(max-width: 767px), (pointer: coarse)').matches ? 0.5 : 0.13;
     const grabar = (s: Simbolo) => {
       simbolo = s;
       anillo?.ajustar({ simbolo });
@@ -357,8 +474,9 @@ const formas = {
       if (!entradas.some((e) => e.isIntersecting)) return;
       io.disconnect();
       void document.fonts.load('300px Marcellus', 'ABC').then(() => {
-        anillo = crearAnillo(lienzo, { forma: elegido('forma')!.value as Forma, metal: elegido('metal')!.value as Metal, simbolo, pose: [1.16, 0.28, -0.06], escala: 0.94, centrar: true, arrastrable: true, vaiven: 0.13 });
+        anillo = crearAnillo(lienzo, { forma: forma(), metal: elegido('metal')!.value as Metal, simbolo, pose: pose(), escala: 0.94, centrar: true, arrastrable: true, vaiven });
         if (!anillo) seccion.classList.add('sin-3d');
+        else anillo.precargar(['medalla-redondo', 'dije-redondo']);
       });
     }, { rootMargin: '600px' }).observe(seccion);
 
@@ -389,22 +507,53 @@ const formas = {
         soloEste('dibujo');
         detalle = frases.dibujo.replace('{valor}', el.getAttribute('aria-label')!);
         grabar({ tipo: 'dibujo', id: el.value as IdDibujo });
-      } else if (el.name === 'forma') {
-        anillo?.ajustar({ forma: el.value as Forma });
+      } else if (el.name === 'forma' || el.name === 'pieza') {
+        anillo?.ajustar({ forma: forma(), pose: pose() });
         anillo?.frente();
       }
       else if (el.name === 'metal') anillo?.ajustar({ metal: el.value as Metal });
       else if (el.name === 'terminacion') anillo?.ajustar({ mate: el.value === 'Esmerilado' });
     });
-    seccion.querySelector('[data-simbolo-frente]')?.addEventListener('click', () => anillo?.frente());
+
+    // De a un paso, en pantallas angostas (en las anchas el CSS muestra todo junto).
+    const pasos = [...form.querySelectorAll<HTMLElement>('[data-simbolo-paso]')];
+    const avance = form.querySelector<HTMLElement>('[data-simbolo-avance]')!;
+    const anterior = form.querySelector<HTMLButtonElement>('[data-simbolo-anterior]')!;
+    const siguiente = form.querySelector<HTMLButtonElement>('[data-simbolo-siguiente]')!;
+    let paso = 0;
+    const irA = (n: number) => {
+      paso = Math.min(pasos.length - 1, Math.max(0, n));
+      pasos.forEach((p, i) => p.classList.toggle('actual', i === paso));
+      avance.querySelector('p')!.textContent = avance.dataset.cuenta!.replace('{n}', String(paso + 1)).replace('{total}', String(pasos.length));
+      avance.style.setProperty('--avance', String((paso + 1) / pasos.length));
+      const foco = document.activeElement;
+      anterior.hidden = paso === 0;
+      siguiente.hidden = paso === pasos.length - 1;
+      if (foco === siguiente && siguiente.hidden) anterior.focus({ preventScroll: true });
+      if (foco === anterior && anterior.hidden) siguiente.focus({ preventScroll: true });
+    };
+    seccion.classList.add('por-pasos');
+    irA(0);
+    // Al cambiar de paso, la pieza y las opciones quedan juntas a la vista.
+    const visor = seccion.querySelector<HTMLElement>('.simbolo__visor')!;
+    const acomodar = () => {
+      const barra = 72;
+      if (visor.getBoundingClientRect().top < barra || form.getBoundingClientRect().bottom > innerHeight)
+        scrollTo({ top: scrollY + visor.getBoundingClientRect().top - barra, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    anterior.addEventListener('click', () => { irA(paso - 1); acomodar(); });
+    siguiente.addEventListener('click', () => { irA(paso + 1); acomodar(); });
     form.addEventListener('submit', (e) => e.preventDefault());
 
     // El enlace queda siempre al día con lo que se ve en el sello.
     const redactar = () => {
+      const genero = (s: string) => (pieza() === 'medalla' ? s.replace(/o$/, 'a') : s);
+      const contorno = elegido('forma')!.value;
       const texto = frases.base
-        .replace('{forma}', elegido('forma')!.value)
+        .replace('{pieza}', elegido('pieza')!.dataset.como!)
+        .replace('{forma}', contorno === 'escudo' ? 'con forma de escudo' : genero(contorno))
         .replace('{metal}', elegido('metal')!.dataset.nombre!.toLowerCase())
-        .replace('{terminacion}', elegido('terminacion')!.value.toLowerCase());
+        .replace('{terminacion}', genero(elegido('terminacion')!.value.toLowerCase()));
       enviar.href = `https://wa.me/${seccion.dataset.telefono}?text=${encodeURIComponent(texto + detalle)}`;
     };
     form.addEventListener('input', redactar);
@@ -415,7 +564,7 @@ const formas = {
       if (!blob) return;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'mi-sello-vulcan.png';
+      a.download = `mi-${pieza()}-vulcan.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     });

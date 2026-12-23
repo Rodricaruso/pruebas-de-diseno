@@ -71,18 +71,36 @@ export const menu = [
 ];
 
 // ---------------------------------------------------------------- home --
-// /laboratorio: cada pieza es una nube de puntos hasta que alguien la crea (mantener apretado).
+// /laboratorio: primero se cuenta cómo funciona y después cada pieza es una nube de puntos
+// hasta que alguien la crea (un toque).
 export const paginaLaboratorio = {
   meta: {
     title: 'Laboratorio: piezas que buscan quién las cree | Vulcan Joyas',
     description: 'Anillos que diseñamos e imprimimos en resina y que todavía no pasaron al metal. Miralos en 3D y pedí el primero.',
   },
   titulo: 'Laboratorio',
-  palabra: { ancha: ['Laboratorio'], angosta: ['Labo', 'rato', 'rio'] }, // cómo la escriben los puntos
-  bajada: 'Estas piezas buscan quién las cree. Ya existen en resina: falta que alguien las quiera en metal.',
-  etapas: ['Puntos', 'Resina', 'Metal'],
-  crear: 'Mantené apretado para crearla',
+  palabra: { ancha: ['Laboratorio'], angosta: ['Laboratorio'] }, // cómo la escriben los puntos
+  bajada: 'Joyas que diseñamos por nuestra cuenta y que todavía no existen en metal. Buscan a alguien que las quiera.',
+  // Cómo funciona: tres momentos. Los acompaña una pieza que pasa de puntos a resina y a metal.
+  explicacion: {
+    titulo: 'Cómo funciona el laboratorio',
+    pasos: [
+      { etapa: 'Idea', titulo: 'Primero es una idea', texto: 'Dibujamos la pieza en 3D, punto por punto.' },
+      { etapa: 'Resina', titulo: 'Después, resina', texto: 'La imprimimos para probarla en la mano. Las piezas del laboratorio llegaron hasta acá.' },
+      { etapa: 'Metal', titulo: 'El metal lo elegís vos', texto: 'Cuando alguien quiere una, la fundimos y la terminamos a mano. La primera es para esa persona.' },
+    ],
+  },
+  // El pulsador, debajo de los nombres.
+  crear: 'Tocá para crearla',
+  creando: ['Imprimiendo en resina', 'Pasando al metal'],
   desarmar: 'Volver a los puntos',
+  todas: 'Ver todas',
+  catalogo: {
+    titulo: 'Catálogo del laboratorio',
+    bajada: 'Todas las piezas que esperan su metal. Si te gusta una, escribinos y la hacemos.',
+    ver: 'Ver en 3D',
+    estado: 'En resina',
+  },
   quiero: 'Quiero la',
   hoy: 'Así es hoy, en resina',
   nota: 'El 3D está recreado a partir de las fotos. La pieza real es la de la foto.',
@@ -102,11 +120,19 @@ export const portada = {
 // "Grabá tu símbolo": el probador de sellos. Lo elegido sale escrito en el mensaje de WhatsApp.
 export const simbolo = {
   titulo: 'Grabá tu símbolo',
-  bajada: 'Tus iniciales, un dibujo o el logo de tu grupo. Miralo en el sello antes de pedirlo.',
-  visor: 'Vista del anillo sello con tu símbolo. Con las flechas del teclado lo girás.',
-  pista: 'Arrastralo para girarlo.',
-  frente: 'Ver de frente',
-  sinJs: 'Para ver el anillo hace falta JavaScript. Si no, mandanos tu símbolo por WhatsApp.',
+  bajada: 'Tus iniciales, un dibujo o el logo de tu grupo, en un anillo, una medalla o un dije. Miralo antes de pedirlo.',
+  visor: 'Vista de la pieza con tu símbolo. En la compu, con las flechas del teclado la girás.',
+  pista: 'Arrastrá la pieza para girarla.',
+  sinJs: 'Para ver la pieza hace falta JavaScript. Si no, mandanos tu símbolo por WhatsApp.',
+  pieza: 'Pieza',
+  // `como` es la forma en que la nombra el mensaje.
+  piezas: [
+    { id: 'sello', nombre: 'Anillo sello', como: 'un anillo sello' },
+    { id: 'medalla', nombre: 'Medalla', como: 'una medalla' },
+    { id: 'dije', nombre: 'Dije', como: 'un dije' },
+  ],
+  // En el celular las opciones van de a una.
+  pasos: { cuenta: 'Paso {n} de {total}', anterior: 'Atrás', siguiente: 'Siguiente' },
   letras: 'Tus iniciales',
   ejemplo: 'JM',
   dibujos: 'O un dibujo',
@@ -133,7 +159,7 @@ export const simbolo = {
   enviar: 'Pedirlo por WhatsApp',
   // Lo que va entre llaves lo completa el probador con lo elegido.
   mensaje: {
-    base: 'Hola, quiero un anillo sello {forma} en {metal}, {terminacion}',
+    base: 'Hola, quiero {pieza} {forma} en {metal}, {terminacion}',
     letra: ', con la letra {valor}.',
     letras: ', con las letras {valor}.',
     dibujo: ', con este dibujo: {valor}.',
@@ -227,19 +253,6 @@ export const recorrido = {
     },
   ] satisfies { titulo: [string] | [string, string]; texto: string; foto: Foto }[] as { titulo: string[]; texto: string; foto: Foto }[],
   enlace: { texto: 'Ver el proceso completo', href: '/taller' },
-};
-
-// La pieza terminada, entre las frases y los casos.
-export const factum = {
-  fotoFinal: {
-    archivo: 'proceso/5-terminacion',
-    alt: 'Dos anillos sello con escudo terminados y pulidos a mano',
-    etiqueta: 'Pieza terminada',
-  } satisfies Foto,
-  pieFoto: 'Recién salida del banco.',
-  // Latín de inscripción: "hecho a mano". Se talla letra por letra sobre la foto final.
-  inscripcion: 'FACTVM · MANV',
-  selloTexto: 'VULCAN · TALLER · CABA · HECHO A MANO ·',
 };
 
 export const vitrina = {

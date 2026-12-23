@@ -1,18 +1,23 @@
 ---
-// Laboratorio: otro lugar, con otra luz. Una sola escena pegada a la pantalla: los puntos escriben
-// "Laboratorio", se juntan en la primera pieza y, al bajar, se sueltan y arman la siguiente.
-// Manteniendo apretado, la pieza se imprime capa por capa en resina y después pasa al metal.
-// Sin JS o sin WebGL quedan las piezas con sus fotos, una debajo de la otra.
+// Laboratorio: otro lugar, con otra luz. Una sola escena pegada a la pantalla:
+// 1. los puntos escriben "Laboratorio";
+// 2. se juntan en una pieza que cuenta cómo funciona: idea, resina, metal;
+// 3. arman una por una las piezas con versión 3D. Con el pulsador, la que está pasa a resina y a metal.
+// Abajo, el catálogo con todas las piezas (también las que no tienen 3D).
+// Sin JS o sin WebGL queda todo escrito, una cosa debajo de la otra.
 import Base from '../layouts/Base.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 import Foto from '../components/Foto.astro';
 import BotonContacto from '../components/BotonContacto.astro';
 import { paginaLaboratorio as textos } from '../content';
-import { laboratorio } from '../data/productos';
+import { laboratorio, tipos } from '../data/productos';
+import { hayFoto } from '../lib/imagenes';
 import { pedidoLaboratorio } from '../lib/whatsapp';
 
 const piezas = laboratorio.filter((p) => p.forma);
+const todas = laboratorio.filter((p) => hayFoto(p.foto.archivo));
+const { explicacion } = textos;
 ---
 
 <Base title={textos.meta.title} description={textos.meta.description} migas={[{ nombre: 'Inicio', ruta: '/' }, { nombre: textos.titulo, ruta: '/laboratorio' }]}>
@@ -28,9 +33,31 @@ const piezas = laboratorio.filter((p) => p.forma);
           <p>{textos.bajada}</p>
         </header>
 
-        <nav class="indice" aria-label={textos.indice} hidden data-lab-indice>
-          {piezas.map((p) => <button type="button">{p.nombre}</button>)}
-        </nav>
+        <section class="explica contenedor" aria-labelledby="lab-explica" data-lab-explica>
+          <h2 id="lab-explica" class="sr-only">{explicacion.titulo}</h2>
+          <ol>
+            {explicacion.pasos.map((p) => (
+              <li data-lab-momento>
+                <span class="explica__etapa" aria-hidden="true">{p.etapa}</span>
+                <div class="explica__texto">
+                  <h3>{p.titulo}</h3>
+                  <p>{p.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <div class="mando contenedor" hidden data-lab-mando>
+          <nav class="indice" aria-label={textos.indice} data-lab-indice>
+            {piezas.map((p) => <button type="button">{p.nombre}</button>)}
+            <a href="#lab-catalogo">{textos.todas}</a>
+          </nav>
+          <button class="crear" type="button" data-lab-crear data-crear={textos.crear} data-creando={JSON.stringify(textos.creando)} data-desarmar={textos.desarmar}>
+            <span class="crear__punto" aria-hidden="true"></span>
+            <span aria-live="polite" data-lab-dice>{textos.crear}</span>
+          </button>
+        </div>
 
         <div class="piezas">
           {piezas.map((p) => (
@@ -38,13 +65,7 @@ const piezas = laboratorio.filter((p) => p.forma);
               <div class="pieza__texto">
                 <h2 id={`lab-${p.numero}`}>{p.nombre}</h2>
                 <p>{p.texto}</p>
-                <ol class="etapas" aria-hidden="true">
-                  {textos.etapas.map((e, i) => <li class:list={{ activa: i === 0 }}>{e}</li>)}
-                </ol>
                 <div class="pieza__acciones">
-                  <button class="crear" type="button" data-lab-crear data-crear={textos.crear} data-desarmar={textos.desarmar}>
-                    <span>{textos.crear}</span>
-                  </button>
                   <a class="boton quiero" href={pedidoLaboratorio(p)} target="_blank" rel="noopener" data-ref={`web-laboratorio-${p.numero}`}>{textos.quiero} {p.nombre}</a>
                 </div>
               </div>
@@ -61,6 +82,32 @@ const piezas = laboratorio.filter((p) => p.forma);
       </div>
     </section>
 
+    <section class="todas contenedor" id="lab-catalogo" aria-labelledby="lab-catalogo-titulo">
+      <header class="cabecera-seccion">
+        <h2 id="lab-catalogo-titulo">{textos.catalogo.titulo}</h2>
+        <p class="bajada">{textos.catalogo.bajada}</p>
+      </header>
+      <ul>
+        {todas.map((p) => {
+          const en3d = piezas.indexOf(p);
+          return (
+            <li class="ficha">
+              <div class="ficha__foto">
+                <Foto foto={p.foto} proporcion="4 / 5" sizes="(min-width: 900px) 24rem, 46vw" anchos={[320, 480, 800]} />
+                {p.fotoMano && <Foto foto={p.fotoMano} proporcion="4 / 5" sizes="(min-width: 900px) 24rem, 46vw" anchos={[320, 480, 800]} class="ficha__mano" />}
+              </div>
+              <h3>{p.nombre}</h3>
+              <p class="ficha__dato">{tipos[p.tipo].singular}. {p.estado ?? textos.catalogo.estado}</p>
+              <div class="ficha__acciones">
+                <a class="boton quiero" href={pedidoLaboratorio(p)} target="_blank" rel="noopener" data-ref={`web-laboratorio-catalogo-${p.numero}`}>{textos.quiero} {p.nombre}</a>
+                {en3d >= 0 && <button class="ficha__ver" type="button" hidden data-lab-ver={en3d} aria-label={`${textos.catalogo.ver}: ${p.nombre}`}>{textos.catalogo.ver}</button>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+
     <section class="cierre contenedor" aria-labelledby="lab-cierre">
       <h2 id="lab-cierre">{textos.cierre.titulo}</h2>
       <p>{textos.cierre.texto}</p>
@@ -72,34 +119,53 @@ const piezas = laboratorio.filter((p) => p.forma);
 </Base>
 
 <style is:global>
-  /* En esta página no hay bordó: los mismos roles, con la luz de la impresora. */
+  /* En esta página no hay bordó: los mismos roles, en petróleo. */
   body:has(> .lab) {
-    --color-bg: var(--uv);
-    --color-surface: var(--uv-hondo);
-    --color-surface-2: #1c0ab8;
-    --color-text: #fff;
-    --color-text-muted: #d6d0ff;
-    --color-accent: #fff;
-    --color-accent-hover: #dcd6ff;
-    --color-border: rgb(255 255 255 / 0.22);
-    --color-border-strong: rgb(255 255 255 / 0.5);
-    --fondo: var(--uv);
-    --texto: #fff;
-    --texto-suave: #d6d0ff;
-    --acento: #fff;
-    --borde: rgb(255 255 255 / 0.22);
-    --foco: #fff;
-    --boton-principal-fondo: #fff;
-    --boton-principal-texto: var(--uv-hondo);
-    --boton-principal-hover: #dcd6ff;
-    --boton-secundario-borde: rgb(255 255 255 / 0.5);
-    background: var(--uv);
+    --color-bg: var(--lab);
+    --color-surface: var(--lab-hondo);
+    --color-surface-2: #17595d;
+    --color-text: #f2faf7;
+    --color-text-muted: #b9d6d2;
+    --color-accent: var(--lab-luz);
+    --color-accent-hover: #b4f5e8;
+    --color-border: rgb(242 250 247 / 0.16);
+    --color-border-strong: rgb(242 250 247 / 0.42);
+    --fondo: var(--lab);
+    --texto: #f2faf7;
+    --texto-suave: #b9d6d2;
+    --acento: var(--lab-luz);
+    --borde: rgb(242 250 247 / 0.16);
+    --foco: var(--lab-luz);
+    --boton-principal-fondo: #f2faf7;
+    --boton-principal-texto: var(--lab-hondo);
+    --boton-principal-hover: #cfeee6;
+    --boton-secundario-borde: rgb(242 250 247 / 0.42);
+    --placa: url('/texturas/placa.svg') 0 0 / 200px;
+    background: var(--lab);
+  }
+
+  /* La mesa de trabajo: el cuadriculado de una placa de corte. Queda quieto y la página pasa por
+     encima, así no se desliza detrás de la pieza (fixed en un ::before: en iOS el del fondo falla). */
+  body:has(> .lab)::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--placa);
+    pointer-events: none;
+  }
+
+  @media (max-width: 899px) {
+    body:has(> .lab) {
+      --placa: url('/texturas/placa.svg') 0 0 / 160px;
+    }
   }
 </style>
 
 <style>
   .lab h1,
-  .lab h2 {
+  .lab h2,
+  .lab h3 {
     font-family: var(--font-body);
     font-weight: 600;
     letter-spacing: -0.05em;
@@ -107,10 +173,29 @@ const piezas = laboratorio.filter((p) => p.forma);
   }
 
   /* --------------------------------------------------- sin 3D: una pieza debajo de la otra */
-  .escena__lienzo,
-  .etapas,
-  .crear {
+  .escena__lienzo {
     display: none;
+  }
+
+  .explica ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .explica h3 {
+    font-size: clamp(2.5rem, 1.4rem + 4.4vw, 5.5rem);
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  .explica__texto p {
+    max-width: 28rem;
+    margin-top: var(--space-4);
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+    line-height: 1.45;
   }
 
   .intro {
@@ -154,12 +239,13 @@ const piezas = laboratorio.filter((p) => p.forma);
   }
 
   .quiero {
-    border: 1px solid rgb(255 255 255 / 0.55);
-    color: #fff;
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text);
   }
 
   .quiero:hover {
-    background: rgb(255 255 255 / 0.14);
+    border-color: var(--lab-luz);
+    color: var(--lab-luz);
   }
 
   .pieza__fotos {
@@ -182,8 +268,9 @@ const piezas = laboratorio.filter((p) => p.forma);
   }
 
   /* ------------------------------------------------------------------------- con 3D */
+  /* El largo del recorrido lo pone el script. */
   .escena.viva {
-    height: 830svh;
+    height: 915svh;
   }
 
   .viva .escena__fija {
@@ -203,7 +290,7 @@ const piezas = laboratorio.filter((p) => p.forma);
     touch-action: pan-y;
   }
 
-  /* Cuando la pieza es de metal, la luz UV se apaga. */
+  /* Cuando la pieza es de metal, la luz se apaga. */
   .escena__noche {
     display: none;
   }
@@ -212,7 +299,7 @@ const piezas = laboratorio.filter((p) => p.forma);
     display: block;
     position: absolute;
     inset: 0;
-    background: radial-gradient(60% 70% at 62% 45%, #3a2bb0, #0b0452 75%);
+    background: var(--placa), radial-gradient(60% 70% at 62% 45%, #17575a, #041d20 75%);
     opacity: var(--noche, 0);
   }
 
@@ -257,101 +344,298 @@ const piezas = laboratorio.filter((p) => p.forma);
     pointer-events: auto;
   }
 
-  .viva .etapas {
-    list-style: none;
-    display: flex;
-    gap: var(--space-5);
-    margin: var(--space-5) 0 0;
-    padding: 0;
-  }
-
-  .viva .etapas li {
-    padding-top: var(--space-2);
-    min-width: 5rem;
-    border-top: 2px solid rgb(255 255 255 / 0.32);
-    color: #d6d0ff;
-    transition: border-color 250ms, color 250ms;
-  }
-
-  .viva .etapas .activa {
-    border-color: #fff;
-    color: #fff;
-  }
-
-  .viva .crear {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18.5rem;
-    min-height: 3.5rem;
-    padding: 0 var(--space-5);
-    overflow: hidden;
-    border: 0;
-    border-radius: var(--radius);
-    background: #fff;
-    color: var(--uv-hondo);
-    font: 500 var(--text-body) / 1.2 var(--font-body);
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-    touch-action: none;
-  }
-
-  /* Se llena mientras se mantiene apretado. */
-  .crear::before {
-    content: '';
+  /* Cómo funciona: los tres momentos en el mismo lugar; arriba del texto, en cuál va. */
+  .viva .explica {
     position: absolute;
     inset: 0;
-    background: #a99cff;
-    transform-origin: left;
-    transform: scaleX(var(--avance, 0));
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 350ms var(--ease-out), visibility 0s 350ms;
+    pointer-events: none;
   }
 
-  .crear span {
-    position: relative;
+  .viva .explica.activa {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s;
   }
 
-  .viva .quiero {
-    min-height: 3.5rem;
-    background: rgb(18 6 138 / 0.28);
-  }
-
-  .viva .quiero:hover {
-    background: rgb(18 6 138 / 0.6);
-  }
-
-  .indice {
+  .viva .explica ol {
     position: absolute;
-    z-index: 2;
-    top: calc(72px + var(--space-4));
-    right: max(var(--gutter), calc(50% - var(--ancho-max) / 2 + var(--gutter)));
-    display: flex;
-    gap: var(--space-2);
-    opacity: calc(1 - var(--intro, 1));
-    transition: opacity 250ms;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: clamp(2rem, 8svh, 5rem);
+    grid-template-columns: repeat(3, minmax(0, 7rem));
+    gap: 0 var(--space-4);
   }
 
-  .indice[hidden] {
+  .explica__etapa {
     display: none;
   }
 
-  .indice button {
-    min-height: 48px;
+  .viva .explica__etapa {
+    display: block;
+    padding-top: var(--space-2);
+    border-top: 2px solid var(--color-border-strong);
+    color: var(--color-text-muted);
+    transition: border-color 300ms, color 300ms;
+  }
+
+  .viva .pasado .explica__etapa {
+    border-color: var(--lab-luz);
+    color: var(--color-text);
+  }
+
+  .viva .explica__texto {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + var(--space-6));
+    max-width: 36rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 250ms var(--ease-out), visibility 0s 250ms;
+  }
+
+  .viva .actual .explica__texto {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 400ms 180ms var(--ease-out);
+  }
+
+  /* Los nombres y, justo debajo, el pulsador. */
+  .mando {
+    position: absolute;
+    z-index: 2;
+    top: calc(72px + var(--space-4));
+    left: 0;
+    right: 0;
+    display: grid;
+    justify-items: end;
+    gap: var(--space-4);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 350ms var(--ease-out), visibility 0s 350ms;
+  }
+
+  .mando.activa {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s;
+  }
+
+  .mando.activa > * {
+    pointer-events: auto;
+  }
+
+  .indice {
+    display: flex;
+    gap: var(--space-2);
+    margin-right: calc(var(--space-3) * -1);
+  }
+
+  .indice :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tactil);
     padding: 0 var(--space-3);
     border: 0;
     background: none;
-    color: #d6d0ff;
+    color: var(--color-text-muted);
     font: inherit;
+    text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
     text-underline-offset: 0.4em;
   }
 
-  .indice button:hover,
+  .indice :is(button, a):hover,
   .indice button[aria-current] {
-    color: #fff;
+    color: var(--color-text);
     text-decoration: underline;
+  }
+
+  .crear {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 15.5rem;
+    min-height: 4rem;
+    padding: var(--space-2) var(--space-5) var(--space-2) var(--space-2);
+    border: 0;
+    border-radius: 2rem;
+    background: var(--lab-luz);
+    color: var(--lab-hondo);
+    font: 600 1.0625rem / 1.2 var(--font-body);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 250ms var(--ease-out), color 250ms var(--ease-out), scale 150ms var(--ease-out);
+  }
+
+  .crear:hover {
+    background: #b4f5e8;
+  }
+
+  .crear:active {
+    scale: 0.97;
+  }
+
+  .crear:focus-visible {
+    border-radius: 2rem;
+    outline-offset: 4px;
+  }
+
+  /* El punto que se aprieta: late hasta que alguien lo usa y marca cuánto falta. */
+  .crear__punto {
+    position: relative;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: conic-gradient(var(--lab-hondo) calc(var(--avance, 0) * 1turn), rgb(6 42 46 / 0.2) 0);
+  }
+
+  .crear__punto::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 4px solid var(--lab-luz);
+    border-radius: 50%;
+    background: var(--lab-hondo);
+    transition: inset 250ms var(--ease-out);
+  }
+
+  .crear.andando .crear__punto::before {
+    inset: 5px;
+    border-width: 12px;
+  }
+
+  .crear:not(.usado)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--lab-luz);
+    border-radius: inherit;
+    pointer-events: none;
+    animation: latido 2.4s var(--ease-out) infinite;
+  }
+
+  @keyframes latido {
+    0% {
+      inset: 0;
+      opacity: 0.9;
+    }
+
+    70%,
+    100% {
+      inset: -16px;
+      border-radius: 3rem;
+      opacity: 0;
+    }
+  }
+
+  /* Ya creada: el pulsador se corre y el pedido pasa adelante. */
+  .crear.lista {
+    background: transparent;
+    color: var(--color-text);
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  }
+
+  .crear.lista .crear__punto {
+    background: var(--lab-luz);
+  }
+
+  .escena.creada .quiero {
+    background: var(--lab-luz);
+    border-color: var(--lab-luz);
+    color: var(--lab-hondo);
+  }
+
+  /* ------------------------------------------------------- el catálogo del laboratorio */
+  .todas {
+    padding-block: var(--seccion);
+    scroll-margin-top: -1rem; /* que no asome la escena de arriba */
+  }
+
+  .todas ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-4);
+  }
+
+  .ficha {
+    display: grid;
+    grid-template-rows: auto auto auto 1fr;
+    align-content: start;
+  }
+
+  .ficha__foto {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+
+  .ficha__foto :global(.foto) {
+    filter: grayscale(1) contrast(1.05);
+  }
+
+  /* En la mano: aparece al señalar la ficha. */
+  .ficha__foto :global(.ficha__mano) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+    transition: opacity var(--dur-4) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .ficha:hover :global(.ficha__mano) {
+      opacity: 1;
+    }
+  }
+
+  .ficha h3 {
+    margin-top: var(--space-4);
+    font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.5rem);
+    line-height: 1;
+  }
+
+  .ficha__dato {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+  }
+
+  .ficha__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: end;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-4);
+  }
+
+  .ficha__ver {
+    min-height: var(--tactil);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--lab-luz);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    cursor: pointer;
+  }
+
+  @media (min-width: 900px) {
+    .todas ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-8) var(--space-5);
+    }
   }
 
   .cierre {
@@ -375,7 +659,7 @@ const piezas = laboratorio.filter((p) => p.forma);
   .cierre .cierre__nota {
     margin-top: var(--space-6);
     font-size: var(--text-small);
-    color: #d6d0ff;
+    color: var(--color-text-muted);
   }
 
   @media (max-width: 899px) {
@@ -396,49 +680,54 @@ const piezas = laboratorio.filter((p) => p.forma);
       font-size: 1rem;
     }
 
-    .viva .etapas,
     .viva .pieza__acciones {
+      display: grid;
       margin-top: var(--space-4);
     }
 
-    .viva .pieza__acciones {
-      display: grid;
-      gap: var(--space-2);
-    }
-
-    .viva .crear,
-    .viva .quiero {
-      min-width: 0;
-      min-height: 3.25rem;
-    }
-
-    /* La foto real va chica, al lado del nombre. */
+    /* Menos cosas a la vez: las fotos están abajo, en el catálogo. */
     .viva .pieza__fotos {
-      order: -1;
-      align-self: flex-end;
-      display: flex;
-      flex-direction: column-reverse;
-      width: 4.75rem;
-      margin-bottom: calc(-1 * clamp(3.5rem, 19vw, 9rem) * 0.86);
-    }
-
-    .viva .pieza__fotos :global(.foto) {
-      width: 100%;
-    }
-
-    .viva .pieza__fotos :global(.foto + .foto) {
       display: none;
     }
 
-    .viva .pieza__fotos figcaption {
-      margin: 0 0 var(--space-2) -6rem;
-      text-align: right;
-      white-space: nowrap;
+    .mando {
+      justify-items: center;
+      top: calc(72px + var(--space-2));
+      gap: var(--space-2);
     }
 
     .indice {
-      left: calc(var(--gutter) - var(--space-3));
-      right: auto;
+      width: 100%;
+      margin: 0;
+      gap: 0;
+      justify-content: space-between;
+    }
+
+    .indice :is(button, a) {
+      padding-inline: var(--space-1);
+    }
+
+    .crear {
+      min-height: 3.5rem;
+    }
+
+    .crear__punto {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+
+    .viva .explica__texto {
+      bottom: calc(100% + var(--space-5));
+    }
+
+    .viva .explica__texto p {
+      margin-top: var(--space-3);
+      min-height: 4.4em;
+    }
+
+    .ficha__acciones .quiero {
+      width: 100%;
+      padding-inline: var(--space-2);
     }
   }
 
@@ -476,133 +765,159 @@ const piezas = laboratorio.filter((p) => p.forma);
 
   if (escena && lienzo) {
     const piezas = [...escena.querySelectorAll<HTMLElement>('[data-lab-pieza]')];
-    const formas = piezas.map((p) => p.dataset.forma as Forma);
-    const lugar = () => ({ corrido: (angosto.matches ? [0, 0.35] : [0.17, 0.2]) as [number, number], escala: angosto.matches ? 0.78 : 0.66 });
+    // La primera pieza de la escena es la que cuenta cómo funciona; después, las del laboratorio.
+    const formas: Forma[] = ['escudo', ...piezas.map((p) => p.dataset.forma as Forma)];
+    const lugar = () => ({ corrido: (angosto.matches ? [0, 0.08] : [0.17, 0.2]) as [number, number], escala: angosto.matches ? 0.74 : 0.66 });
     escena.classList.add('viva'); // antes de crear el lienzo, para que tenga tamaño
     const anillo = crearAnillo(lienzo, { forma: formas[0], pose: POSES[formas[0]], estado: 1, nube: true, negra: true, soplete: true, arrastrable: true, centrar: true, vaiven: 0.32, ...lugar() });
     if (!anillo) escena.classList.remove('viva');
     else {
-      const indice = escena.querySelector<HTMLElement>('[data-lab-indice]')!;
-      const enlaces = [...indice.querySelectorAll('button')];
+      const mando = escena.querySelector<HTMLElement>('[data-lab-mando]')!;
+      const enlaces = [...mando.querySelectorAll<HTMLButtonElement>('[data-lab-indice] button')];
+      const boton = mando.querySelector<HTMLButtonElement>('[data-lab-crear]')!;
+      const dice = boton.querySelector<HTMLElement>('[data-lab-dice]')!;
+      const creando: string[] = JSON.parse(boton.dataset.creando!);
       const intro = escena.querySelector<HTMLElement>('[data-lab-intro]')!;
+      const explica = escena.querySelector<HTMLElement>('[data-lab-explica]')!;
+      const momentos = [...explica.querySelectorAll<HTMLElement>('[data-lab-momento]')];
       const palabra = JSON.parse(escena.dataset.palabra!) as { ancha: string[]; angosta: string[] };
       const escribir = () => anillo.escribir(angosto.matches ? palabra.angosta : palabra.ancha);
-      indice.hidden = false;
+      mando.hidden = false;
       anillo.precargar(formas);
       void document.fonts.load('600 200px "IBM Plex Sans"').then(escribir, escribir);
-      angosto.addEventListener('change', () => {
-        anillo.ajustar(lugar());
-        escribir();
-      });
       const nada = { tipo: 'imagen' as const, alturas: new Uint8Array(LADO * LADO) };
       let leon = nada;
+      anillo.ajustar({ simbolo: nada });
       void relieve('/laboratorio/nemea.webp').then((alturas) => {
         leon = { tipo: 'imagen', alturas };
         if (formas[puesta] === 'escudo') anillo.ajustar({ simbolo: leon });
       }, () => {});
 
-      // El recorrido, en pantallas: la palabra, y después cada pieza con su descanso y su cambio.
-      const ENTRA = 0.3, ARMA = 0.95, QUIETA = 1.2, CAMBIA = 1.05, SALE = 0.6;
-      const llega = (i: number) => ENTRA + ARMA + i * (QUIETA + CAMBIA);
-      const fin = llega(piezas.length - 1) + QUIETA;
-      const total = fin + SALE;
+      // El recorrido, en pantallas: la palabra, la explicación y cada pieza con su descanso y su cambio.
+      const ENTRA = 0.25, ARMA = 0.9, MOMENTO = 0.65, QUIETA = 0.8, CAMBIA = 0.75, SALE = 0.4;
+      const cuenta = ENTRA + ARMA; // empieza la explicación
+      const llega = (i: number) => (i ? cuenta + MOMENTO * 3 + CAMBIA + (i - 1) * (QUIETA + CAMBIA) : cuenta);
+      const seVa = (i: number) => llega(i) + (i ? QUIETA : MOMENTO * 3);
+      const ultima = formas.length - 1;
+      const total = seVa(ultima) + SALE;
+      const medirEscena = () => (escena.style.height = `${Math.round((total * (angosto.matches ? 0.75 : 1) + 1) * 100)}svh`);
+      medirEscena();
       const tramo = (a: number, b: number, v: number) => {
         const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
         return t * t * (3 - 2 * t);
       };
-      let puesta = 0, activa = -1;
 
-      // ------------------------------------------------------------- crear la pieza --
-      let avance = 0, sentido = 0, solo = false, raf = 0, antes = 0, desdeCuando = 0;
-      const botones = piezas.map((p) => p.querySelector<HTMLButtonElement>('[data-lab-crear]')!);
+      // Lo que pide el scroll (meta) y lo que se ve. Un reloj propio lleva lo segundo hacia lo primero:
+      // en el celular los puntos se arman y se sueltan solos, no a la velocidad del dedo.
+      const meta = { pieza: 0, disperso: 0, letras: 1, momento: 0 };
+      let puesta = 0, activa = 0, creada = false;
+      let disperso = 0, letras = 1, avance = 0;
+      let raf = 0, antes = 0;
+
       const pintar = () => {
-        const resina = Math.min(1, avance / 0.72);
-        if (avance <= 0.72) anillo.estado(1, 2, resina);
+        if (avance <= 0.72) anillo.estado(1, 2, avance / 0.72);
         else anillo.estado(2, 5, (avance - 0.72) / 0.28);
-        escena.style.setProperty('--noche', tramo(0.7, 1, avance).toFixed(3));
-        const p = piezas[Math.max(0, activa)];
-        const b = botones[Math.max(0, activa)];
-        b.style.setProperty('--avance', avance === 1 ? '0' : avance.toFixed(3));
-        const etapa = avance > 0.86 ? 2 : avance > 0.05 ? 1 : 0;
-        p.querySelectorAll('.etapas li').forEach((li, k) => li.classList.toggle('activa', k === etapa));
-        const dice = avance === 1 ? b.dataset.desarmar! : b.dataset.crear!;
-        if (b.textContent!.trim() !== dice) b.querySelector('span')!.textContent = dice;
+        escena.style.setProperty('--noche', tramo(0.72, 1, avance).toFixed(3));
+        const lista = creada && avance === 1;
+        boton.style.setProperty('--avance', activa ? avance.toFixed(3) : '0');
+        boton.classList.toggle('andando', creada && !lista);
+        boton.classList.toggle('lista', lista);
+        escena.classList.toggle('creada', lista);
+        const texto = lista ? boton.dataset.desarmar! : creada ? creando[avance > 0.72 ? 1 : 0] : boton.dataset.crear!;
+        if (dice.textContent !== texto) dice.textContent = texto;
       };
-      const correr = (ahora: number) => {
+      const hacia = (v: number, fin: number, paso: number) => (v < fin ? Math.min(fin, v + paso) : Math.max(fin, v - paso));
+
+      const cuadro = (ahora: number) => {
         raf = 0;
-        const dt = Math.min(0.05, (ahora - antes) / 1000);
+        const dt = reducido.matches ? 99 : Math.min(0.05, (ahora - antes) / 1000);
         antes = ahora;
-        avance = reducido.matches ? (sentido > 0 ? 1 : 0) : Math.min(1, Math.max(0, avance + (sentido > 0 ? dt / 3.6 : -dt / 1.3)));
-        pintar();
-        if (sentido > 0 ? avance < 1 : avance > 0) raf = requestAnimationFrame(correr);
-        else {
-          sentido = 0;
-          solo = false;
+        const cambia = meta.pieza !== puesta;
+        // Primero se deshace lo creado; recién entonces se sueltan los puntos.
+        const suelta = cambia || meta.disperso > 0.02 || meta.letras > 0.02;
+        const avanceMeta = suelta ? 0 : activa ? (creada ? 1 : 0) : [0, 0.72, 1][meta.momento];
+        avance = hacia(avance, avanceMeta, avanceMeta > avance ? dt / (activa ? 3.4 : 2.2) : dt / 0.7);
+        const dispersoMeta = avance > 0 ? 0 : cambia ? 1 : meta.disperso;
+        const letrasMeta = avance > 0 || cambia ? 0 : meta.letras;
+        if (angosto.matches || cambia) {
+          disperso = hacia(disperso, dispersoMeta, dt / 0.8);
+          letras = hacia(letras, letrasMeta, dt / 1);
+        } else {
+          // En la compu sigue al scroll, con un poco de inercia.
+          const k = 1 - Math.exp(-dt * 11);
+          disperso += (dispersoMeta - disperso) * k;
+          letras += (letrasMeta - letras) * k;
+          if (Math.abs(dispersoMeta - disperso) < 0.002) disperso = dispersoMeta;
+          if (Math.abs(letrasMeta - letras) < 0.002) letras = letrasMeta;
         }
+        // El cambio de pieza pasa con los puntos sueltos: no se nota.
+        if (cambia && disperso > 0.98) {
+          puesta = meta.pieza;
+          anillo.ajustar({ forma: formas[puesta], pose: POSES[formas[puesta]], simbolo: formas[puesta] === 'escudo' ? leon : nada });
+        }
+        anillo.nube(disperso, letras);
+        pintar();
+        if (meta.pieza !== puesta || avance !== avanceMeta || disperso !== dispersoMeta || letras !== letrasMeta || cambia || avance > 0 !== avanceMeta > 0) pedir();
       };
-      const ir = (hacia: number) => {
-        sentido = hacia;
-        antes = performance.now();
-        if (!raf) raf = requestAnimationFrame(correr);
+      const pedir = () => {
+        if (raf) return;
+        if (performance.now() - antes > 100) antes = performance.now();
+        raf = requestAnimationFrame(cuadro);
       };
-      botones.forEach((b) => {
-        let completa = false;
-        b.addEventListener('pointerdown', (e) => {
-          if (e.button) return;
-          completa = avance === 1;
-          desdeCuando = e.timeStamp;
-          b.setPointerCapture(e.pointerId);
-          ir(completa ? -1 : 1);
-        });
-        const soltar = (e: PointerEvent) => {
-          if (completa || avance === 1) return;
-          // Un toque corto también la crea, sola; soltar a mitad de camino la desarma.
-          if (e.type === 'pointerup' && e.timeStamp - desdeCuando < 280) solo = true;
-          if (!solo) ir(-1);
-        };
-        b.addEventListener('pointerup', soltar);
-        b.addEventListener('pointercancel', soltar);
-        b.addEventListener('contextmenu', (e) => e.preventDefault());
-        // Teclado y lectores de pantalla: alcanza con activar el botón.
-        b.addEventListener('click', (e) => {
-          if (e.detail === 0) ir(avance === 1 ? -1 : 1);
-        });
+
+      boton.addEventListener('click', () => {
+        creada = !creada;
+        boton.classList.add('usado');
+        pedir();
       });
 
       // -------------------------------------------------------------------- bajar --
       const mover = () => {
         const caja = escena.getBoundingClientRect();
         const p = Math.min(1, Math.max(0, -caja.top / (escena.offsetHeight - innerHeight))) * total;
-        const letras = 1 - tramo(ENTRA, ENTRA + ARMA, p);
         let i = 0;
-        while (i < piezas.length - 1 && p >= llega(i) + QUIETA + CAMBIA / 2) i++;
-        const suelta = i < piezas.length - 1 ? tramo(llega(i) + QUIETA, llega(i) + QUIETA + CAMBIA * 0.42, p) : tramo(fin, total, p);
-        const junta = i ? 1 - tramo(llega(i) - CAMBIA * 0.42, llega(i), p) : 0;
-        anillo.nube(Math.max(suelta, junta), letras);
-        // El cambio de pieza pasa con los puntos sueltos: no se nota.
-        if (i !== puesta) {
-          puesta = i;
-          anillo.ajustar({ forma: formas[i], pose: POSES[formas[i]], simbolo: formas[i] === 'escudo' ? leon : nada });
+        while (i < ultima && p >= seVa(i) + CAMBIA / 2) i++;
+        const seSuelta = i < ultima ? tramo(seVa(i), seVa(i) + CAMBIA * 0.42, p) : tramo(seVa(i), total, p);
+        const seArma = i ? 1 - tramo(llega(i) - CAMBIA * 0.42, llega(i), p) : 0;
+        meta.pieza = i;
+        meta.disperso = Math.max(seSuelta, seArma);
+        meta.letras = 1 - tramo(ENTRA, cuenta, p);
+        if (angosto.matches) {
+          meta.disperso = meta.disperso > 0.5 ? 1 : 0;
+          meta.letras = p < ENTRA + ARMA * 0.4 ? 1 : 0;
         }
+        meta.momento = Math.min(2, Math.max(0, Math.floor((p - cuenta) / MOMENTO)));
+
         escena.style.setProperty('--intro', (1 - tramo(0.1, 0.5, p)).toFixed(3));
         intro.inert = p > 0.5;
-        const ahora = p > llega(i) - 0.2 && p < llega(i) + QUIETA + 0.12 ? i : -1;
+        explica.classList.toggle('activa', p > cuenta - 0.25 && p < seVa(0) + 0.08);
+        momentos.forEach((el, k) => {
+          el.classList.toggle('actual', k === meta.momento);
+          el.classList.toggle('pasado', k <= meta.momento);
+        });
+        const ahora = i && p > llega(i) - 0.2 && p < seVa(i) + 0.12 ? i : 0;
         if (ahora !== activa) {
-          // Al irse, la pieza vuelve a ser puntos.
-          if (avance > 0) {
-            cancelAnimationFrame(raf);
-            raf = sentido = avance = 0;
-            solo = false;
-            pintar();
-          }
           activa = ahora;
-          piezas.forEach((el, k) => el.classList.toggle('activa', k === ahora));
+          creada = false; // al irse, la pieza vuelve a ser puntos
+          piezas.forEach((el, k) => el.classList.toggle('activa', k + 1 === ahora));
         }
-        enlaces.forEach((b, k) => (p > 0.5 && k === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+        mando.classList.toggle('activa', p > llega(1) - 0.2 && p < seVa(ultima) + 0.12);
+        enlaces.forEach((b, k) => (k + 1 === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+        pedir();
       };
-      enlaces.forEach((b, i) =>
-        b.addEventListener('click', () => scrollTo({ top: escena.offsetTop + ((llega(i) + QUIETA * 0.4) / total) * (escena.offsetHeight - innerHeight), behavior: reducido.matches ? 'auto' : 'smooth' })),
-      );
+      const irA = (i: number) =>
+        scrollTo({ top: escena.offsetTop + ((llega(i) + QUIETA * 0.4) / total) * (escena.offsetHeight - innerHeight), behavior: reducido.matches ? 'auto' : 'smooth' });
+      enlaces.forEach((b, k) => b.addEventListener('click', () => irA(k + 1)));
+      document.querySelectorAll<HTMLButtonElement>('[data-lab-ver]').forEach((b) => {
+        b.hidden = false;
+        b.addEventListener('click', () => irA(Number(b.dataset.labVer) + 1));
+      });
+      angosto.addEventListener('change', () => {
+        anillo.ajustar(lugar());
+        escribir();
+        medirEscena();
+        mover();
+      });
       addEventListener('scroll', mover, { passive: true });
       addEventListener('resize', mover);
       mover();
