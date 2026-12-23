@@ -20,8 +20,9 @@
   --tierra: #5e4a3f;          /* texto secundario sobre claro */
   --salvia: #8fae7e;          /* dato que sube */
   --cobre: #d9826a;           /* dato que baja */
-  --uv: #2f16f2;              /* el laboratorio: la luz que cura la resina. Solo ahí y en su entrada */
-  --uv-hondo: #12068a;
+  --lab: #0e4347;             /* el laboratorio: petróleo, el complementario del bordó. Solo ahí y en su entrada */
+  --lab-hondo: #062a2e;
+  --lab-luz: #86ecd9;         /* su acento, el verde agua de la cera; también en el menú */
   --lacre: #8a1f2d;           /* solo el sello y la línea de insignias; solo sobre claro */
 
   /* Lámina de grabado (la orden de trabajo) */

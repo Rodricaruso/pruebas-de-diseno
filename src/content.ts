@@ -71,18 +71,36 @@ export const menu = [
 ];
 
 // ---------------------------------------------------------------- home --
-// /laboratorio: cada pieza es una nube de puntos hasta que alguien la crea (mantener apretado).
+// /laboratorio: primero se cuenta cómo funciona y después cada pieza es una nube de puntos
+// hasta que alguien la crea (un toque).
 export const paginaLaboratorio = {
   meta: {
     title: 'Laboratorio: piezas que buscan quién las cree | Vulcan Joyas',
     description: 'Anillos que diseñamos e imprimimos en resina y que todavía no pasaron al metal. Miralos en 3D y pedí el primero.',
   },
   titulo: 'Laboratorio',
-  palabra: { ancha: ['Laboratorio'], angosta: ['Labo', 'rato', 'rio'] }, // cómo la escriben los puntos
-  bajada: 'Estas piezas buscan quién las cree. Ya existen en resina: falta que alguien las quiera en metal.',
-  etapas: ['Puntos', 'Resina', 'Metal'],
-  crear: 'Mantené apretado para crearla',
+  palabra: { ancha: ['Laboratorio'], angosta: ['Laboratorio'] }, // cómo la escriben los puntos
+  bajada: 'Joyas que diseñamos por nuestra cuenta y que todavía no existen en metal. Buscan a alguien que las quiera.',
+  // Cómo funciona: tres momentos. Los acompaña una pieza que pasa de puntos a resina y a metal.
+  explicacion: {
+    titulo: 'Cómo funciona el laboratorio',
+    pasos: [
+      { etapa: 'Idea', titulo: 'Primero es una idea', texto: 'Dibujamos la pieza en 3D, punto por punto.' },
+      { etapa: 'Resina', titulo: 'Después, resina', texto: 'La imprimimos para probarla en la mano. Las piezas del laboratorio llegaron hasta acá.' },
+      { etapa: 'Metal', titulo: 'El metal lo elegís vos', texto: 'Cuando alguien quiere una, la fundimos y la terminamos a mano. La primera es para esa persona.' },
+    ],
+  },
+  // El pulsador, debajo de los nombres.
+  crear: 'Tocá para crearla',
+  creando: ['Imprimiendo en resina', 'Pasando al metal'],
   desarmar: 'Volver a los puntos',
+  todas: 'Ver todas',
+  catalogo: {
+    titulo: 'Catálogo del laboratorio',
+    bajada: 'Todas las piezas que esperan su metal. Si te gusta una, escribinos y la hacemos.',
+    ver: 'Ver en 3D',
+    estado: 'En resina',
+  },
   quiero: 'Quiero la',
   hoy: 'Así es hoy, en resina',
   nota: 'El 3D está recreado a partir de las fotos. La pieza real es la de la foto.',

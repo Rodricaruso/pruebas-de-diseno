@@ -85,7 +85,7 @@ vec4 estado(float e){
     float capa=.5+.5*sin(vObj.y*31.); float fr=pow(1.-nv,2.2);
     vec3 c=mix(vec3(.17,.21,.235),vec3(.5,.58,.61),dif*.75+.12)+vec3(.32,.38,.4)*fr;
     c+=estudio(reflect(-V,N),.3)*(.05+.22*fr); c=mix(c,c*vec3(.2,.19,.24)+estudio(reflect(-V,N),.45)*.09,uNegra);
-    c*=.94+.06*capa; c*=mix(.6,1.,gH*frente+1.-frente); c+=vec3(.42,.17,1.)*calor*(.25+capa*.9)*uNegra;
+    c*=.94+.06*capa; c*=mix(.6,1.,gH*frente+1.-frente); c+=vec3(.12,.7,.6)*calor*(.25+capa*.9)*uNegra;
     return vec4(c,1.); }
   if(e<3.5){ // cera de inyección, verde agua
     float w=dot(N,L)*.5+.5; float fr=pow(1.-nv,3.);
@@ -140,7 +140,7 @@ void main(){
   for(int i=0;i<8;i++){ vec2 d=(ndc-uSoplete[i].xy)*vec2(uAspecto,1.); calor+=uSoplete[i].z*exp(-dot(d,d)*26.); }
   calor=clamp(max(uCalor,min(calor,.92)),0.,1.);
 
-  vec4 a; float alfa=1.; float m=uMezcla; vec3 uvLuz=vec3(.42,.17,1.);
+  vec4 a; float alfa=1.; float m=uMezcla; vec3 uvLuz=mix(vec3(.42,.17,1.),vec3(.12,.82,.7),uNegra);
   if(uPaso>.5&&uPaso<1.5){
     // Impresión: la pieza crece capa por capa y la luz UV cura la última. Lo que falta es malla.
     float d=uNivel-(vObj.y+11.4)/23.9;
@@ -148,7 +148,7 @@ void main(){
       if(d<0.) discard;
       if(dorso) a=vec4(uvLuz*(1.5+.7*uPulso)+vec3(.25),1.);
       else { a=estado(2.); float capa=smoothstep(.55,1.,abs(fract((vObj.y+11.4)/23.9*uCapas)-.5)*2.);
-        a.rgb*=1.-.22*capa*exp(-d*3.); a.rgb+=uvLuz*(exp(-d*60.)*2.2+exp(-d*8.)*.45)*(.7+.5*uPulso); }
+        a.rgb*=1.-.22*capa*exp(-d*3.); a.rgb+=uvLuz*(exp(-d*60.)*2.2+exp(-d*8.)*.45)*(.7+.5*uPulso)*(1.-uNegra*smoothstep(.86,1.,m)); }
     } else { if(d>=0.||dorso) discard; a=estado(1.); alfa=mix(1.,.17,smoothstep(0.,.1,m)); }
   } else if(uPaso>1.5){
     // Cera perdida: la cera se derrite y se va, queda el hueco, y el metal lo llena desde abajo.
@@ -175,7 +175,7 @@ void main(){
       a.rgb+=mix(vec3(1.,.52,.2)*1.3,vec3(1.,.96,.9),step(4.5,uB))*filo; a.a=max(a.a,filo); }
   }
   vec3 c=a.rgb; c*=mix(1.,.14+.95*smoothstep(.12,.72,gH),frente*uNegra*step(4.5,uB)*step(1.5,uA));
-c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.9,.92,1.16),uNegra*.85*step(1.5,uA)*smoothstep(0.,.2,uB-2.5+step(2.5,uA)));
+c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.9,1.04,1.03),uNegra*.85*step(1.5,uA)*smoothstep(0.,.2,uB-2.5+step(2.5,uA)));
   if(uA>1.5||uB>1.5){ c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); }
   alfa*=a.a; sale=vec4(pow(clamp(c,0.,1.),vec3(1./1.9))*alfa,alfa);
 }`;
@@ -186,7 +186,7 @@ in vec2 aQ; uniform mat4 uVP; uniform mat3 uRot; uniform float uPlano, uY; out v
 void main(){ q=aQ; gl_Position=uPlano>.5?uVP*vec4(uRot*vec3(aQ.x*15.5,uY,aQ.y*13.),1.):vec4(aQ,0.,1.); }`;
 const AIRE_FRAG = `#version 300 es
 precision highp float; in vec2 q; out vec4 sale;
-uniform float uPlano, uT, uPulso, uHumo, uChispa, uFuerza, uAspecto;
+uniform float uPlano, uT, uPulso, uHumo, uChispa, uFuerza, uAspecto; uniform vec3 uTono;
 float h(vec2 p){ uvec2 q=uvec2(ivec2(floor(p)))*uvec2(1597334673u,3812015801u); uint k=(q.x^q.y)*1597334673u; k^=k>>16; return float(k&0xffffffu)/16777215.; }
 float n(vec2 x){ vec2 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 float nube(vec2 p){ float v=0.,a=.5; for(int i=0;i<5;i++){ v+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return v; }
@@ -195,7 +195,7 @@ void main(){
     float b=max(abs(q.x),abs(q.y)); vec2 g=abs(fract(q*vec2(24.,20.))-.5); vec2 w=fwidth(q*vec2(24.,20.));
     float linea=1.-min(min((.5-g.x)/w.x,(.5-g.y)/w.y),1.);
     float marco=1.-smoothstep(0.,fwidth(b)*1.6,abs(b-.985));
-    vec3 c=vec3(.4,.17,1.)*(exp(-dot(q,q)*2.4)*.34*(.6+.7*uPulso)+linea*.1*(1.-b*.7)+marco*.55)*step(b,.995);
+    vec3 c=uTono*(exp(-dot(q,q)*2.4)*.34*(.6+.7*uPulso)+linea*.1*(1.-b*.7)+marco*.55)*step(b,.995);
     sale=vec4(c*uFuerza,0.); return; }
   vec2 p=vec2(q.x*uAspecto,q.y);
   vec2 s=vec2(p.x*1.5,p.y*1.05-uT*.34); s+=.55*vec2(nube(s*1.3+uT*.05),nube(s*1.3+7.));
@@ -273,7 +273,7 @@ export interface Opciones {
   vaiven?: number; // giro lento de reposo
   corrido?: [number, number]; // corre la pieza del centro, en medios lienzos
   nube?: boolean; // en el estado 1 la pieza es una nube de puntos (ver `nube`)
-  negra?: boolean; // la resina de las piezas del laboratorio; el puntero la ilumina con luz UV
+  negra?: boolean; // la resina de las piezas del laboratorio; el puntero la ilumina
 }
 
 export interface Anillo {
@@ -333,6 +333,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
   let vertices = 0, disperso = 0, palabra = 0;
   let lineas: string[] = [];
   let palabraAsp = 0;
+  let tinta: { clave: string; ancho: number; alto: number; px: number[] } | undefined; // dónde hay letra
   const punta = [9, 9], puntaDestino = [9, 9]; // lejos: todavía no hay puntero
   let vao: WebGLVertexArrayObject | null = null;
   let cuantos = 0;
@@ -398,6 +399,21 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
     if (!vaoNube || !lineas.length) return;
     const asp = lienzo.width / lienzo.height;
     palabraAsp = asp;
+    const lugares = new Float32Array(vertices * 2);
+    const { ancho: an, alto: al, px: donde } = leerPalabra(asp);
+    for (let i = 0; i < vertices; i++) {
+      const p = donde[Math.floor(Math.random() * donde.length)] ?? 0;
+      lugares[i * 2] = (((p % an) + Math.random()) / an) * 2 - 1;
+      lugares[i * 2 + 1] = 1 - ((Math.floor(p / an) + Math.random()) / al) * 2;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufPalabra);
+    gl.bufferData(gl.ARRAY_BUFFER, lugares, gl.STATIC_DRAW);
+  };
+
+  // Se dibuja una sola vez por tamaño: al cambiar de pieza no hay que volver a leerla.
+  const leerPalabra = (asp: number) => {
+    const clave = `${lineas.join('|')} ${asp.toFixed(3)}`;
+    if (tinta?.clave === clave) return tinta;
     const c = document.createElement('canvas');
     c.width = 1200;
     c.height = Math.round(1200 / asp);
@@ -410,16 +426,10 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
     ctx.textBaseline = 'middle';
     lineas.forEach((l, i) => ctx.fillText(l, 600, c.height * 0.46 + (i - (lineas.length - 1) / 2) * tam * 0.86));
     const px = ctx.getImageData(0, 0, c.width, c.height).data;
-    const tinta: number[] = [];
-    for (let i = 3; i < px.length; i += 4) if (px[i] > 128) tinta.push((i - 3) / 4);
-    const lugares = new Float32Array(vertices * 2);
-    for (let i = 0; i < vertices; i++) {
-      const p = tinta[Math.floor(Math.random() * tinta.length)] ?? 0;
-      lugares[i * 2] = (((p % c.width) + Math.random()) / c.width) * 2 - 1;
-      lugares[i * 2 + 1] = 1 - ((Math.floor(p / c.width) + Math.random()) / c.height) * 2;
-    }
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufPalabra);
-    gl.bufferData(gl.ARRAY_BUFFER, lugares, gl.STATIC_DRAW);
+    const puestos: number[] = [];
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 128) puestos.push((i - 3) / 4);
+    tinta = { clave, ancho: c.width, alto: c.height, px: puestos };
+    return tinta;
   };
 
   const cargarForma = async () => {
@@ -481,7 +491,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
   };
 
   const medir = () => {
-    const dpr = Math.min(devicePixelRatio || 1, chico ? 1.75 : 2);
+    const dpr = Math.min(devicePixelRatio || 1, chico ? (o.nube ? 1.5 : 1.75) : 2);
     const w = Math.round(lienzo.clientWidth * dpr), h = Math.round(lienzo.clientHeight * dpr);
     if (w && h && (lienzo.width !== w || lienzo.height !== h)) {
       lienzo.width = w;
@@ -632,6 +642,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
       gl.uniformMatrix4fv(ua.uVP, false, VP);
       gl.uniformMatrix3fv(ua.uRot, false, R);
       gl.uniform1f(ua.uPlano, 1);
+      gl.uniform3fv(ua.uTono, o.negra ? [0.16, 0.78, 0.68] : [0.4, 0.17, 1]);
       gl.uniform1f(ua.uY, nivel * 23.9 - 11.4);
       gl.uniform1f(ua.uFuerza, tramo(0, 0.07) * (1 - tramo(0.95, 1)));
     } else {
@@ -702,7 +713,7 @@ export const crearAnillo = (lienzo: HTMLCanvasElement, inicial: Opciones = {}): 
       if (puntaDestino[0] > 5) punta.splice(0, 2, x, y);
       puntaDestino.splice(0, 2, x, y);
     }
-    if (o.soplete && !reducido.matches && Math.abs(x) < 1 && Math.abs(y) < 1 && e.timeStamp - ultimoSoplete > 55) {
+    if (o.soplete && e.pointerType === 'mouse' && !reducido.matches && Math.abs(x) < 1 && Math.abs(y) < 1 && e.timeStamp - ultimoSoplete > 55) {
       ultimoSoplete = e.timeStamp;
       soplete.set([x, y, 0.62], turno * 3);
       turno = (turno + 1) % 8;

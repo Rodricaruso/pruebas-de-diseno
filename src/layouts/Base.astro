@@ -182,6 +182,20 @@ const grafo = {
         </script>
       </Fragment>
     )}
+    {/* La puerta del laboratorio: la página se abre desde el punto donde se tocó (ver global.css).
+        Va en línea porque pagereveal pasa antes de que carguen los módulos. */}
+    <script is:inline>
+      addEventListener('pagereveal', function (e) {
+        var punto = sessionStorage.getItem('puerta-lab');
+        sessionStorage.removeItem('puerta-lab');
+        if (!e.viewTransition || !punto || !/^\/laboratorio\/?$/.test(location.pathname)) return;
+        var raiz = document.documentElement;
+        raiz.style.setProperty('--puerta', punto);
+        raiz.classList.add('abre-lab');
+        var listo = function () { raiz.classList.remove('abre-lab'); };
+        e.viewTransition.finished.then(listo, listo);
+      });
+    </script>
     <slot name="head" />
   </head>
   <body>
@@ -190,6 +204,24 @@ const grafo = {
 </html>
 
 <script>
+  // Cualquier enlace al laboratorio lo abre desde donde se tocó: el ícono, o el propio enlace.
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href="/laboratorio"]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || location.pathname.startsWith('/laboratorio')) return;
+    const r = (a.querySelector('[data-puntos-lab]') ?? a).getBoundingClientRect();
+    const punto = `${Math.round(r.left + r.width / 2)}px ${Math.round(r.top + r.height / 2)}px`;
+    sessionStorage.setItem('puerta-lab', punto);
+    if ('onpagereveal' in window || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Navegadores sin transición entre páginas: el círculo se abre acá y después se navega.
+    e.preventDefault();
+    const tapa = document.createElement('div');
+    tapa.className = 'puerta-lab';
+    tapa.style.setProperty('--puerta', punto);
+    document.body.append(tapa);
+    setTimeout(() => (location.href = a.href), 560);
+    addEventListener('pagehide', () => tapa.remove(), { once: true });
+  });
+
   // Evento de analytics por cada CTA, con el mismo código que va en el mensaje.
   document.addEventListener('click', (e) => {
     const cta = (e.target as Element).closest<HTMLElement>('[data-ref]');

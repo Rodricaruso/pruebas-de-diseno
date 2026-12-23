@@ -235,7 +235,9 @@ export const productos: Producto[] = [
 ];
 
 // ------------------------------------------------------------------ laboratorio --
-// Conceptos impresos en resina que todavía no pasaron al metal. Viven en /laboratorio, y se
+// Conceptos impresos en resina que todavía no pasaron al metal. Para sumar uno: su foto en
+// imagenes/laboratorio/ y una entrada acá; aparece solo en el catálogo de /laboratorio. Sin foto
+// no se publica. Con `forma` entra también al recorrido en 3D. Viven en /laboratorio, y se
 // asoman en /catalogo y en la página de su colección.
 export type PiezaLaboratorio = {
   numero: string; // va en el botón: "Quiero la 001"
@@ -245,7 +247,8 @@ export type PiezaLaboratorio = {
   foto: Foto;
   fotoMano?: Foto; // aparece al pasar el mouse
   texto?: string; // en /laboratorio
-  forma?: Forma; // su versión 3D (src/lib/anillo/geometria.ts); sin forma no entra en /laboratorio
+  forma?: Forma; // su versión 3D (src/lib/anillo/geometria.ts); sin forma va solo al catálogo de /laboratorio
+  estado?: string; // en qué anda, para el catálogo del laboratorio; si falta, "En resina"
 };
 
 export const laboratorio: PiezaLaboratorio[] = [
